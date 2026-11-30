@@ -9,6 +9,7 @@ import io.github.seyoon.futureetp.core.api.createHttpClient
 import io.github.seyoon.futureetp.core.api.patchSettings
 import io.github.seyoon.futureetp.core.api.settings
 import io.github.seyoon.futureetp.core.data.CalendarRepository
+import io.github.seyoon.futureetp.core.data.ChartCache
 import io.github.seyoon.futureetp.core.data.CommodityListRepository
 import io.github.seyoon.futureetp.core.data.SettingsRepository
 import io.github.seyoon.futureetp.core.query.appReturns
@@ -25,6 +26,7 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.merge
+import kotlinx.coroutines.launch
 import java.util.TimeZone
 
 /** 앱 전체에서 하나씩만 두는 의존성(AOS-005). ViewModel은 여기서 받은 것을 생성자로 넘겨받는다 */
@@ -88,6 +90,11 @@ class AppContainer(
             appReturns = appReturns,
             invalidations = merge(credentials.keySaves, alertCommodityChanges),
         )
+    }
+
+    /** C 차트(C-a·C-b·C-c) 응답 캐시. 새 접근 키를 저장하면 비운다(AOS-022) */
+    val chartCache: ChartCache by lazy {
+        ChartCache().also { cache -> appScope.launch { credentials.keySaves.collect { cache.clear() } } }
     }
 
     /** A-a 휴장 달력. 범위 하나를 기억하고 화면에 들어올 때 조회한다(AOS-020) */

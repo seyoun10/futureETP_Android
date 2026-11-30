@@ -8,6 +8,7 @@ import io.github.seyoon.futureetp.core.api.model.DisparityQuery
 import io.github.seyoon.futureetp.core.chart.ChartGesture
 import io.github.seyoon.futureetp.core.chart.ChartPeriod
 import io.github.seyoon.futureetp.core.chart.ChartViewportState
+import io.github.seyoon.futureetp.core.data.CacheSlot
 import io.github.seyoon.futureetp.core.data.ChartPages
 import io.github.seyoon.futureetp.core.data.DisparityPaging
 import io.github.seyoon.futureetp.core.data.SettingsRepository
@@ -54,6 +55,7 @@ class DisparityChartViewModel(
     private val invalidations: Flow<Unit> = emptyFlow(),
     private val now: () -> Long = System::currentTimeMillis,
     private val modelDispatcher: CoroutineDispatcher = Dispatchers.Default,
+    private val cache: (DisparityQuery) -> CacheSlot<DisparityChart>? = { null },
 ) : ViewModel() {
     val settingsState: StateFlow<QueryState<DeviceSettings>> = settings.state
     private val retrySettings = settings::retry
@@ -115,6 +117,7 @@ class DisparityChartViewModel(
                     appReturns = appReturns,
                     invalidations = invalidations,
                     now = now,
+                    cache = cache(query),
                 )
             awaitCancellation()
         }

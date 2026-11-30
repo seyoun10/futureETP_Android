@@ -44,8 +44,9 @@ fun autoRefreshAt(
 
 /**
  * ViewModel이 갖는 조회 하나(RN `useQuery` + `useAutoRefresh` + focusManager + `invalidateQueries`).
- * 만들 때 바로 조회한다. 재시도·UNAUTHORIZED 처리는 ApiClient가 맡는다(D-042, D-079).
- * - [appReturns]: 앱이 화면에 다시 올라오면 [staleTimeMs]가 지난 조회만 다시(RN focusManager, D-030)
+ * 만들 때 바로 조회한다. 다만 [initial]에 오래되지 않은 값(캐시)이 있으면 조회하지 않는다.
+ * 재시도·UNAUTHORIZED 처리는 ApiClient가 맡는다(D-042, D-079).
+ * - [appReturns]: 앱이 화면에 다시 올라오면 [isStale]인 조회만 다시(RN focusManager·`staleTime`, D-030)
  * - [invalidations]: 새 접근 키 저장 뒤 진행 중인 조회를 취소하고 다시(RN `invalidateQueries`, D-044)
  * - 자동 새로고침은 화면이 보이는 동안 [autoRefresh]를 부른다(AutoRefreshEffect)
  */
@@ -53,17 +54,18 @@ class Query<T>(
     private val scope: CoroutineScope,
     private val fetch: suspend () -> T,
     private val nextUpdateAt: (T) -> Instant? = { null },
-    private val staleTimeMs: (T) -> Long = { 0 },
+    private val isStale: (data: T, updatedAt: Long) -> Boolean = { _, _ -> true },
     appReturns: Flow<Unit> = emptyFlow(),
     invalidations: Flow<Unit> = emptyFlow(),
     private val now: () -> Long = System::currentTimeMillis,
+    initial: QueryState<T> = QueryState(),
 ) {
-    private val _state = MutableStateFlow(QueryState<T>())
+    private val _state = MutableStateFlow(initial)
     val state: StateFlow<QueryState<T>> = _state.asStateFlow()
     private var job: Job? = null
 
     init {
-        refetch()
+        if (initial.data?.let { isStale(it, initial.dataUpdatedAt) } != false) refetch()
         scope.launch { appReturns.collect { refetchIfStale() } }
         scope.launch { invalidations.collect { refetch() } }
     }
@@ -111,6 +113,16 @@ class Query<T>(
         _state.update { it.copy(isFetching = false) }
     }
 
+    /** 캐시에 남은 값으로 바꾼다. 진행 중인 조회는 끊는다(옛 요청의 응답이 덮지 않게) */
+    fun restore(
+        data: T,
+        updatedAt: Long,
+    ) {
+        job?.cancel()
+        job = null
+        _state.value = QueryState(data = data, dataUpdatedAt = updatedAt)
+    }
+
     /** 다른 요청(PATCH 응답 등)으로 받은 서버 값을 넣는다(RN `setQueryData`) */
     fun setData(data: T) {
         _state.update { it.copy(data = data, error = null, dataUpdatedAt = now()) }
@@ -131,10 +143,9 @@ class Query<T>(
         }
     }
 
-    /** [staleTimeMs]가 지났거나 아직 값이 없을 때만 다시 조회한다(앱 복귀, 화면 재진입) */
+    /** 값이 오래됐거나([isStale]) 아직 없을 때만 다시 조회한다(앱 복귀, 화면 재진입) */
     fun refetchIfStale() {
         val s = _state.value
-        val data = s.data
-        if (data == null || now() - s.dataUpdatedAt >= staleTimeMs(data)) refetch(cancelRunning = false)
+        if (s.data?.let { isStale(it, s.dataUpdatedAt) } != false) refetch(cancelRunning = false)
     }
 }

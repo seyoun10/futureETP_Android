@@ -7,6 +7,7 @@ import io.github.seyoon.futureetp.core.api.model.ContractsQuery
 import io.github.seyoon.futureetp.core.chart.ChartGesture
 import io.github.seyoon.futureetp.core.chart.ChartPeriod
 import io.github.seyoon.futureetp.core.chart.ChartViewportState
+import io.github.seyoon.futureetp.core.data.CacheSlot
 import io.github.seyoon.futureetp.core.data.ChartPages
 import io.github.seyoon.futureetp.core.data.ContractsPaging
 import io.github.seyoon.futureetp.core.query.Query
@@ -36,6 +37,7 @@ class ContractChartViewModel(
     invalidations: Flow<Unit> = emptyFlow(),
     now: () -> Long = System::currentTimeMillis,
     private val modelDispatcher: CoroutineDispatcher = Dispatchers.Default,
+    cache: CacheSlot<ContractsChart>? = null,
 ) : ViewModel() {
     private val pages =
         ChartPages(
@@ -45,6 +47,7 @@ class ContractChartViewModel(
             appReturns = appReturns,
             invalidations = invalidations,
             now = now,
+            cache = cache,
         )
 
     /** 자동 새로고침 대상(화면이 보이는 동안) */

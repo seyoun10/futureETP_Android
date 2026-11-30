@@ -207,6 +207,7 @@ private fun CommodityEntry(
                             fetch = { container.apiClient.disparityChart(code, it) },
                             appReturns = container.appReturns,
                             invalidations = container.credentials.keySaves,
+                            cache = { container.chartCache.slot(listOf("disparity", code, it)) },
                         )
                     }
                 },
@@ -236,6 +237,7 @@ private fun contractsViewModel(
                         fetch = { container.apiClient.contractsChart(code, it) },
                         appReturns = container.appReturns,
                         invalidations = container.credentials.keySaves,
+                        cache = container.chartCache.slot(listOf("contracts", code)),
                     )
                 }
             },
@@ -255,6 +257,7 @@ private fun curveViewModel(
                         fetch = { container.apiClient.curve(code, it) },
                         appReturns = container.appReturns,
                         invalidations = container.credentials.keySaves,
+                        cache = { container.chartCache.slot(listOf("curve", code, it)) },
                     )
                 }
             },

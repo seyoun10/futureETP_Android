@@ -238,3 +238,17 @@
 - 위험: 실기기(120Hz)·실제 핀치 손동작은 아직 보지 않았다. 축소한 봉 4,000개에서 핀치 프레임 일부(240개 중 15개)가 17ms를 넘는다. 끊김이 보이면 축소 때 봉을 묶어 그리기를 검토한다.
 - 영향: `core/chart/`(ChartViewport·ChartViewportState·ChartGestures·CandleChart·LineSampling). C-a 본 구현에서 RN 규칙을 순수 함수로 옮겨 붙였다: y축 log 눈금(d3 `scaleLog().ticks` 대응 `logTicks`)·특수 라벨 밀기(`AxisTicks`), x축 월 눈금(`MonthTick`), 상세 박스 귀퉁이(`DetailCorner`), 꼬리표 배치(`ExtremeTagLayout`), 기간 칩(`ChartPeriod`). 축·꼬리표·십자선 글자는 프레임마다 그려 Compose 글자 측정 대신 `android.graphics.Paint`로 바로 그린다(`ChartText`). 한글은 Android 시스템 글꼴 대체로 나와 RN(D-087 Skia Paragraph)과 달리 따로 할 일이 없다. 차트 상태(`ChartViewportState`)는 C-a ViewModel이 가져, 새 데이터가 오는 같은 프레임에 보던 범위 보정과 십자선 지우기를 한다.
 
+## AOS-022: C 차트 캐시는 앱 범위 `ChartCache`, A의 C-a 미리 조회는 두지 않는다
+- 날짜: 2026-11-30
+- 상태: 확정
+- 맥락: RN은 C 차트 query(C-a·C-b·C-c)에 `staleTime`을 `nextUpdateAt`까지, `gcTime`을 1시간 두고(`chartCache.ts`), A에서 원자재를 누르면 화면 전환 동안 C-a를 미리 조회한다(`prefetchDisparityChart`). Android는 C 화면 ViewModel이 조회를 들고 있어 C를 떠나면 데이터가 사라지고, 다시 들어오거나 앱으로 돌아올 때마다 큰 차트 응답을 다시 받았다.
+- 선택지: (a) 앱 범위 `ChartCache`(키: 탭·원자재·조회 값)에 응답·받은 시각·이어 받은 페이지 수를 두고, ViewModel이 만들 때 캐시 값으로 시작한다 (b) C 화면 ViewModel을 A 범위로 올려 오래 산다 (c) 지금처럼 매번 조회
+- 결정: (a).
+  - `Query`가 `initial`(캐시 값)을 받고, 오래되지 않았으면(`isChartStale`: `nextUpdateAt` 전) 만들 때 조회하지 않는다. 앱 복귀도 같은 판정이다. 자동 새로고침·다시 시도는 판정과 상관없이 조회한다.
+  - C-a·C-c는 `ChartPages`가 캐시 자리에 이어 받은 페이지 수까지 두어, 오래된 캐시를 다시 받을 때 그만큼 받는다. C-a 키에는 설정 조회 값(기준값·이평선·윈도·rare 레벨)이 들어간다.
+  - C-b는 기준일 요청마다 둔다. 본 적 있는 기준일로 옮기면 캐시 값을 바로 보이고, 오래됐으면 이어서 다시 받는다.
+  - 마지막으로 넣거나 화면이 놓은 뒤 1시간이 지나면 버린다. 새 접근 키를 저장하면 비운다.
+  - A의 C-a 미리 조회는 두지 않는다. Navigation 3는 A에서 누른 그 프레임에 C 항목을 그려 C-a ViewModel이 바로 조회를 시작하므로, RN처럼 화면 전환 동안 앞당길 틈이 없다.
+- 근거: RN과 같은 캐시 동작을 화면 생명주기와 떼어 낸다. (b)는 원자재·탭마다 ViewModel이 남고 기간·기준일 같은 화면 상태까지 남아 D-107(목록으로 나가면 기간을 잊음)과 어긋난다.
+- 영향: `Query`의 `staleTimeMs`를 `isStale(data, updatedAt)`로 바꿨다(A-a `CalendarRepository`도 이 판정을 쓴다).
+

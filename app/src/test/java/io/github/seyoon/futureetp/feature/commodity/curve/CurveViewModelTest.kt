@@ -4,6 +4,7 @@ package io.github.seyoon.futureetp.feature.commodity.curve
 
 import io.github.seyoon.futureetp.core.api.model.Curve
 import io.github.seyoon.futureetp.core.api.model.CurveQuery
+import io.github.seyoon.futureetp.core.data.ChartCache
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -19,6 +20,7 @@ import org.junit.Assert.assertNull
 import org.junit.Before
 import org.junit.Test
 import java.time.DayOfWeek
+import java.time.Instant
 import java.time.LocalDate
 
 private val SATURDAY: LocalDate = LocalDate.of(2026, 10, 17)
@@ -130,5 +132,47 @@ class CurveViewModelTest {
             runCurrent()
             assertEquals(CurveQuery(), requests.last())
             assertNull(vm.movedTo.value)
+        }
+
+    /** 다음 배치가 멀어 캐시 값이 오래되지 않은 응답 */
+    private fun serveFresh(query: CurveQuery): Curve {
+        val c = serve(query)
+        return c.copy(freshness = c.freshness.copy(nextUpdateAt = Instant.parse("2099-01-01T00:00:00Z")))
+    }
+
+    @Test
+    fun seenBaseDatesComeFromTheCacheWithoutRefetching() =
+        runTest(dispatcher) {
+            val cache = ChartCache(now = { testScheduler.currentTime })
+            val vm =
+                CurveViewModel(
+                    fetch = ::serveFresh,
+                    now = { testScheduler.currentTime },
+                    cache = { cache.slot(it ?: "default") },
+                ).also { runCurrent() }
+            vm.stepBack()
+            runCurrent()
+            vm.stepForward()
+            runCurrent()
+            assertEquals(listOf(CurveQuery(), CurveQuery(CURVE_MAX.minusDays(1))), requests)
+            assertEquals(
+                CURVE_MAX,
+                vm.chart.value.data
+                    ?.baseDate,
+            )
+
+            // C 화면에 다시 들어와도 D-1 커브를 다시 받지 않는다
+            val again =
+                CurveViewModel(
+                    fetch = ::serveFresh,
+                    now = { testScheduler.currentTime },
+                    cache = { cache.slot(it ?: "default") },
+                ).also { runCurrent() }
+            assertEquals(2, requests.size)
+            assertEquals(
+                CURVE_MAX,
+                again.chart.value.data
+                    ?.baseDate,
+            )
         }
 }

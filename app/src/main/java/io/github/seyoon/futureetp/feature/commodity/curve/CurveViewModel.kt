@@ -4,6 +4,9 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import io.github.seyoon.futureetp.core.api.model.Curve
 import io.github.seyoon.futureetp.core.api.model.CurveQuery
+import io.github.seyoon.futureetp.core.data.CacheSlot
+import io.github.seyoon.futureetp.core.data.Cached
+import io.github.seyoon.futureetp.core.data.isChartStale
 import io.github.seyoon.futureetp.core.query.Query
 import io.github.seyoon.futureetp.core.query.QueryState
 import kotlinx.coroutines.delay
@@ -30,13 +33,15 @@ class CurveResult(
 
 /**
  * C-b 월물커브 탭(screens.md C-b, RN `CurveScreen` + `useCurve`, D-090, D-114, D-115). 전역 설정은 쓰지 않는다.
- * 기준일은 null(서버 기본값 D-1)부터 시작하고 화면을 떠나면 잊는다. 기준일을 옮기는 동안 이전 커브를 계속 보여 준다
+ * 기준일은 null(서버 기본값 D-1)부터 시작하고 화면을 떠나면 잊는다. 기준일을 옮기는 동안 이전 커브를 계속 보여 준다.
+ * 기준일 요청마다 [cache]에 두고, 본 적 있는 기준일은 캐시 값을 바로 보여 준다(`nextUpdateAt` 전이면 다시 조회하지 않음, AOS-022)
  */
 class CurveViewModel(
     private val fetch: suspend (CurveQuery) -> Curve,
     appReturns: Flow<Unit> = emptyFlow(),
     invalidations: Flow<Unit> = emptyFlow(),
-    now: () -> Long = System::currentTimeMillis,
+    private val now: () -> Long = System::currentTimeMillis,
+    private val cache: (LocalDate?) -> CacheSlot<Curve>? = { null },
 ) : ViewModel() {
     private val baseDate = MutableStateFlow<LocalDate?>(null)
 
@@ -52,9 +57,11 @@ class CurveViewModel(
                 CurveResult(request, fetch(CurveQuery(request)))
             },
             nextUpdateAt = { it.curve.freshness.nextUpdateAt },
+            isStale = { data, _ -> isChartStale(data.curve.freshness.nextUpdateAt, now()) },
             appReturns = appReturns,
             invalidations = invalidations,
             now = now,
+            initial = cache(null)?.get()?.toState(null) ?: QueryState(),
         )
 
     val chart: StateFlow<QueryState<Curve>> =
@@ -71,6 +78,11 @@ class CurveViewModel(
         }.stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
     init {
+        viewModelScope.launch {
+            query.state.collect { state ->
+                state.data?.let { cache(it.request)?.put(Cached(it.curve, state.dataUpdatedAt)) }
+            }
+        }
         viewModelScope.launch {
             movedTo.collectLatest {
                 if (it != null) {
@@ -112,10 +124,24 @@ class CurveViewModel(
 
     private fun setRequest(next: LocalDate?) {
         if (baseDate.value == next) return
+        cache(baseDate.value)?.release()
         baseDate.value = next
-        query.refetch()
+        val cached = cache(next)?.get()
+        if (cached == null) {
+            query.refetch()
+            return
+        }
+        query.restore(CurveResult(next, cached.data), cached.updatedAt)
+        query.refetchIfStale()
+    }
+
+    override fun onCleared() {
+        cache(baseDate.value)?.release()
     }
 }
+
+private fun Cached<Curve>.toState(request: LocalDate?): QueryState<CurveResult> =
+    QueryState(data = CurveResult(request, data), dataUpdatedAt = updatedAt)
 
 private fun QueryState<CurveResult>.toCurveState(): QueryState<Curve> =
     QueryState(data?.curve, error, isFetching, dataUpdatedAt, errorUpdatedAt)

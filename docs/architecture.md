@@ -18,7 +18,7 @@ app/src/main/java/io/github/seyoon/futureetp/
 │  ├─ api/                       HTTP 클라이언트(`ApiClient`), AppError, 엔드포인트(`Endpoints.kt`)
 │  │  └─ model/                  계약 `schemas/*.json`과 맞춘 @Serializable 응답·요청·query 모델(AOS-012)
 │  ├─ query/                     조회 상태 `Query`(자동 새로고침·앱 복귀·새 키 재조회, AOS-016)
-│  ├─ data/                      repository(화면 사이 조회 캐시·무한 조회), 서버 설정 `SettingsRepository`(낙관적 PATCH, AOS-017), A 목록 `CommodityListRepository`, A-a `CalendarRepository`(범위별 조회, AOS-020)
+│  ├─ data/                      repository(화면 사이 조회 캐시·무한 조회), 서버 설정 `SettingsRepository`(낙관적 PATCH, AOS-017), A 목록 `CommodityListRepository`, A-a `CalendarRepository`(범위별 조회, AOS-020), C 차트 캐시 `ChartCache`(AOS-022)
 │  ├─ chart/                     Canvas 차트·뷰포트(봉 순번 창·제스처)·축·상세 박스·기간 칩(AOS-021)
 │  ├─ ui/                        공용 Composable(ScreenHeader·HeaderIconButton·SettingsHeaderButton(알림 꺼짐 점)·CalendarHeaderButton·AlertBell, SectionHeader·SegmentedControl·SaveFailedLine, FreshnessFooter, QueryStateView), 선택·새로고침 햅틱, 원자재 이름
 │  ├─ storage/                   보안 저장소(datastore-tink): 접근 키·installation ID, 요청 헤더 값 `StoredCredentials`(AOS-007)
@@ -51,7 +51,7 @@ docs/                            tech-stack, architecture, decisions
 | repository | 조회 캐시(staleTime·gcTime), 무한 조회(`before`·`hasMore`), 낙관적 PATCH | 화면 문구 |
 | API client | 헤더, 타임아웃, 봉투 디코딩, `AppError`, 재시도 | 캐시 |
 
-- 캐시 규칙은 RN과 같다: C 차트 조회는 `staleTime`을 `nextUpdateAt`까지, `gcTime` 1시간. C-a·C-c는 3년(756거래일) 단위로 받고 가장 과거 봉이 보이면 이전 3년을 더 받는다(D-104). 커브는 캐시하지 않는다(D-046).
+- 캐시 규칙은 RN과 같다: C 차트(C-a·C-b·C-c) 조회는 `nextUpdateAt`까지 다시 받지 않고(화면 재진입·앱 복귀), 화면을 떠나도 1시간 둔다(`core/data/ChartCache`, AOS-022). C-b는 기준일마다 따로 둔다. C-a·C-c는 3년(756거래일) 단위로 받고 가장 과거 봉이 보이면 이전 3년을 더 받는다(D-104). 커브를 저장·캐시하지 않는다는 D-046은 서버 이야기다.
 
 ## RN 구조 대응
 

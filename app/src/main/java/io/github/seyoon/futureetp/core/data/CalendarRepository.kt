@@ -52,7 +52,7 @@ class CalendarRepository(
             Query(
                 scope = child,
                 fetch = { fetch(range) },
-                staleTimeMs = ::calendarStaleTime,
+                isStale = { data, updatedAt -> now() - updatedAt >= calendarStaleTime(data) },
                 appReturns = appReturns,
                 invalidations = invalidations,
                 now = now,
