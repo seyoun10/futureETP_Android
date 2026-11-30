@@ -112,4 +112,41 @@
     <string name="commodity_list_no_trade">No trade</string>
     <string name="commodity_list_refresh_failed_title">Couldn\'t finish refreshing</string>
     <string name="commodity_list_refresh_failed_message">Pull down again in a moment.</string>
+    <!-- A-a market holiday calendar (D-143, D-144) -->
+    <string name="calendar_title">Market holidays</string>
+    <string name="calendar_month_title">%2$s %1$d</string>
+    <string-array name="calendar_months">
+        <item>January</item>
+        <item>February</item>
+        <item>March</item>
+        <item>April</item>
+        <item>May</item>
+        <item>June</item>
+        <item>July</item>
+        <item>August</item>
+        <item>September</item>
+        <item>October</item>
+        <item>November</item>
+        <item>December</item>
+    </string-array>
+    <string-array name="calendar_weekdays">
+        <item>Sun</item>
+        <item>Mon</item>
+        <item>Tue</item>
+        <item>Wed</item>
+        <item>Thu</item>
+        <item>Fri</item>
+        <item>Sat</item>
+    </string-array>
+    <string name="calendar_kind_closed">Closed</string>
+    <string name="calendar_kind_halt">Closed (trading halts %1$s)</string>
+    <string name="calendar_kind_early_close">Early close %1$s</string>
+    <string name="calendar_kind_late_open">Late open %1$s</string>
+    <string name="calendar_legend_today">Today</string>
+    <string name="calendar_legend_closed">Closed</string>
+    <string name="calendar_legend_shortened">Early close / late open</string>
+    <string name="calendar_list_date">%1$s (%2$s)</string>
+    <string name="calendar_none">No holidays or shortened sessions</string>
+    <string name="calendar_missing" tools:ignore="PluralsCandidate">%1$s %2$d holidays are not available yet</string>
+    <string name="calendar_cell_date">%1$s %2$d</string>
 </resources>

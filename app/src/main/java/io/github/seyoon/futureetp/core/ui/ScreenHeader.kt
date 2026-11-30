@@ -144,3 +144,9 @@ fun SettingsHeaderButton(
         onClick = onClick,
     )
 }
+
+/** A title-bar [📅]. A-a 휴장 달력으로 간다(D-143). [⚙] 바로 왼쪽에 둔다 */
+@Composable
+fun CalendarHeaderButton(onClick: () -> Unit) {
+    HeaderIconButton(R.drawable.ic_calendar_month, stringResource(R.string.calendar_title), onClick = onClick)
+}

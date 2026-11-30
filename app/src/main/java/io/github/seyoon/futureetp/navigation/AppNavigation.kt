@@ -32,6 +32,8 @@ import io.github.seyoon.futureetp.feature.accesskey.AccessKeyRoute
 import io.github.seyoon.futureetp.feature.accesskey.AccessKeyViewModel
 import io.github.seyoon.futureetp.feature.alertsettings.AlertSettingsRoute
 import io.github.seyoon.futureetp.feature.alertsettings.AlertSettingsViewModel
+import io.github.seyoon.futureetp.feature.calendar.CalendarRoute
+import io.github.seyoon.futureetp.feature.calendar.CalendarViewModel
 import io.github.seyoon.futureetp.feature.commodity.CommodityRoute
 import io.github.seyoon.futureetp.feature.commodity.CommodityViewModel
 import io.github.seyoon.futureetp.feature.commoditylist.CommodityListRoute
@@ -96,7 +98,13 @@ private fun appEntries(
             container,
             onOpenCommodity = { backStack.add(AppKey.Commodity(it)) },
             onOpenSettings = { backStack.add(AppKey.Settings) },
+            onOpenCalendar = { backStack.add(AppKey.Calendar) },
         )
+    }
+    entry<AppKey.Calendar> {
+        val vm: CalendarViewModel =
+            viewModel(factory = viewModelFactory { initializer { CalendarViewModel(container.calendarRepository) } })
+        CalendarRoute(vm, onBack = { backStack.removeLastOrNull() })
     }
     entry<AppKey.Commodity> { key ->
         // [←]는 탭 이력과 상관없이 A로 간다(screens.md C)
@@ -144,6 +152,7 @@ private fun CommodityListEntry(
     container: AppContainer,
     onOpenCommodity: (CommodityCode) -> Unit,
     onOpenSettings: () -> Unit,
+    onOpenCalendar: () -> Unit,
 ) {
     val vm: CommodityListViewModel =
         viewModel(
@@ -157,7 +166,7 @@ private fun CommodityListEntry(
                     }
                 },
         )
-    CommodityListRoute(vm, onOpenCommodity, onOpenSettings)
+    CommodityListRoute(vm, onOpenCommodity, onOpenSettings, onOpenCalendar)
 }
 
 @Composable

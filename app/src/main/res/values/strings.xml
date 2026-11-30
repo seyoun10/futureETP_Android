@@ -121,4 +121,42 @@
     <string name="commodity_list_no_trade">거래 없음</string>
     <string name="commodity_list_refresh_failed_title">새로고침을 마치지 못했습니다</string>
     <string name="commodity_list_refresh_failed_message">잠시 뒤 다시 당겨 주세요.</string>
+    <!-- A-a 휴장 달력(D-143, D-144) -->
+    <string name="calendar_title">휴장 달력</string>
+    <string name="calendar_month_title">%1$d년 %2$s</string>
+    <string-array name="calendar_months">
+        <item>1월</item>
+        <item>2월</item>
+        <item>3월</item>
+        <item>4월</item>
+        <item>5월</item>
+        <item>6월</item>
+        <item>7월</item>
+        <item>8월</item>
+        <item>9월</item>
+        <item>10월</item>
+        <item>11월</item>
+        <item>12월</item>
+    </string-array>
+    <!-- 일요일부터 -->
+    <string-array name="calendar_weekdays">
+        <item>일</item>
+        <item>월</item>
+        <item>화</item>
+        <item>수</item>
+        <item>목</item>
+        <item>금</item>
+        <item>토</item>
+    </string-array>
+    <string name="calendar_kind_closed">휴장</string>
+    <string name="calendar_kind_halt">휴장 (%1$s 거래 중단)</string>
+    <string name="calendar_kind_early_close">조기 마감 %1$s</string>
+    <string name="calendar_kind_late_open">개장 지연 %1$s</string>
+    <string name="calendar_legend_today">오늘</string>
+    <string name="calendar_legend_closed">휴장</string>
+    <string name="calendar_legend_shortened">조기 마감·개장 지연</string>
+    <string name="calendar_list_date">%1$s (%2$s)</string>
+    <string name="calendar_none">휴장·단축 거래 없음</string>
+    <string name="calendar_missing">%1$s %2$d년 휴장 정보가 아직 없습니다</string>
+    <string name="calendar_cell_date">%1$s %2$d일</string>
 </resources>
