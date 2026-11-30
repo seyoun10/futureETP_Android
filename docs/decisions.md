@@ -213,3 +213,28 @@
 - 결정: (a). `Query.refetchIfStale`를 public으로 열어 화면 재진입에도 쓴다.
 - 근거: 범위는 달이 바뀔 때만 달라져 옛 범위를 다시 볼 일이 없다. (c)는 12시간 캐시를 지키지 못한다.
 - 영향: C-a·C-c처럼 키가 있는 조회(원자재·기간별)는 Map 캐시가 필요할 수 있어 그때 다시 정한다.
+
+## AOS-021: 차트는 Compose `Canvas` 직접 구현, 확대·이동은 봉 순번 창으로 다룬다
+- 날짜: 2026-11-30
+- 상태: 확정 (핀치 손동작·햅틱 촉감은 실기기 확인 대기)
+- 맥락: TODO 4단계 첫 항목 C-a 스파이크. 검증 항목은 RN D-056과 같다: 봉 756개 이상 + 이평선·rare-level 선, x만 핀치·드래그, 보이는 봉 기준 y 자동 맞춤(log 축), 길게 누르기 십자선, 가장 과거 봉이 보이면 이전 3년을 붙이고 범위 유지(D-104), 60fps. 스파이크 화면은 dev 변형 전용 `app/src/dev/.../spike/ChartSpikeActivity`(시드 고정 합성 일봉, `adb shell am start -n io.github.seyoon.futureetp.dev/io.github.seyoon.futureetp.spike.ChartSpikeActivity`). C-a 본 구현 뒤 지운다.
+- 선택지: (a) Compose `Canvas` 직접 구현 (b) Vico 등 차트 라이브러리
+- 결정: (a). 엔진은 `core/chart`에 두고 C-a·C-c가 함께 쓴다.
+  - 보이는 범위는 픽셀 변환 행렬이 아니라 봉 순번 창 `BarWindow(first, span)`(화면 왼쪽 끝 소수 봉 순번, 화면 폭의 봉 수)이다. 범위 제한·기간 맞춤·핀치 고정점·드래그가 모두 `ChartViewport.kt`의 순수 함수이고, 과거 봉이 붙으면 `first`에 붙은 봉 수를 더하기만 하면 같은 날짜가 같은 자리에 온다. RN의 `shiftedView`·`sameX`·좌표 보고(`useReportGeom`)가 필요 없다.
+  - y는 그리기마다 보이는 봉의 envelope(봉 위 선 포함) 최저·최고로 log 축(`LogYScale`, 위·아래 6% 여백)을 다시 정한다. 행렬을 고쳐 쓰지 않으니 RN의 '전체'에서 드래그할 때 쓰기 충돌(47~55fps)이 없지만, 같은 동작을 위해 '전체'에서는 드래그를 막는다.
+  - 상태는 `ChartViewportState`(Compose state) 하나이고 그리기 단계에서만 읽어 제스처 중에는 recomposition 없이 다시 그리기만 한다. 제스처는 `pointerInput` 하나가 터치마다 핀치·드래그·십자선 중 하나로 정한다(`ChartGestures.kt`). 핀치를 시작한 터치에서는 십자선을 켜지 않고(D-056 보충 2026-11-23), 데이터가 바뀌면 십자선을 지우고, 과거 데이터를 받는 동안(locked) 진행 중인 핀치·드래그를 멈춘다(D-108).
+  - 봉은 등락 색마다 `android.graphics.Canvas.drawLines` 두 번(꼬리 헤어라인, 몸통 = 굵은 세로선)으로 그려 봉 수와 상관없이 호출 수가 4번이다. 좌표 배열은 데이터마다 한 번 잡아 프레임마다 다시 쓴다. 선은 D-106처럼 보이는 구간만 1px에 점 하나 이하로(`LineSampling.kt`).
+- 측정(에뮬레이터 `AOS_Pixel_API_36` `-gpu host`, 60Hz, 이평선 1 + rare-level 선 10 + 롤 음영, 자동 핀치(전체 ↔ 20봉)·자동 드래그 각 240프레임, `withFrameNanos` 간격 평균)
+
+  | 조건 | debug | release(R8) |
+  |---|---|---|
+  | 756봉 핀치 | 56fps | 58fps |
+  | 756봉 드래그 | 58fps | 59fps |
+  | 3,988봉 핀치 | 56fps | 56fps |
+  | 3,988봉 드래그 | 60fps | 59fps |
+
+  34ms 넘는 프레임은 조건마다 0~2개. adb 스와이프로 끝까지 끌면 이전 3년을 붙인 뒤 보던 봉 범위가 그대로 이어진다(0..251 → 756..1007).
+- 근거: 검증 항목이 모두 `Canvas`와 Compose 제스처만으로 통과했고 코드가 RN(victory 위에 직접 만든 y 맞춤·범위 제한·핀치·십자선 유지)보다 짧다. 라이브러리를 써도 이 동작들(최소 봉 수 제한, 손가락 가운데 고정 핀치, 보이는 봉 기준 log y 맞춤, 십자선 유지·탭으로 숨김, 과거 봉 앞붙임 범위 유지)은 직접 맞춰야 해 의존성만 는다.
+- 위험: 실기기(120Hz)·실제 핀치 손동작은 아직 보지 않았다. 축소한 봉 4,000개에서 핀치 프레임 일부(240개 중 15개)가 17ms를 넘는다. 끊김이 보이면 축소 때 봉을 묶어 그리기를 검토한다.
+- 영향: `core/chart/`(ChartViewport·ChartViewportState·ChartGestures·CandleChart·LineSampling). y축 눈금 고르기·x축 월 눈금·십자선 상세 박스·꼬리표·정보 줄은 C-a 본 구현에서 RN `YAxisLayer`·`monthTicks`·`DetailBox` 규칙으로 붙인다. 한글은 Compose 텍스트가 시스템 글꼴 대체를 해서 RN(D-087 Skia Paragraph)과 달리 따로 할 일이 없다.
+

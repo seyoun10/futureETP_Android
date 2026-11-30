@@ -19,7 +19,7 @@ app/src/main/java/io/github/seyoon/futureetp/
 │  │  └─ model/                  계약 `schemas/*.json`과 맞춘 @Serializable 응답·요청·query 모델(AOS-012)
 │  ├─ query/                     조회 상태 `Query`(자동 새로고침·앱 복귀·새 키 재조회, AOS-016)
 │  ├─ data/                      repository(화면 사이 조회 캐시·무한 조회), 서버 설정 `SettingsRepository`(낙관적 PATCH, AOS-017), A 목록 `CommodityListRepository`, A-a `CalendarRepository`(범위별 조회, AOS-020)
-│  ├─ chart/                     Canvas 차트·뷰포트
+│  ├─ chart/                     Canvas 차트·뷰포트(봉 순번 창·제스처, AOS-021)
 │  ├─ ui/                        공용 Composable(ScreenHeader·HeaderIconButton·SettingsHeaderButton(알림 꺼짐 점)·CalendarHeaderButton·AlertBell, SectionHeader·SegmentedControl·SaveFailedLine, FreshnessFooter, QueryStateView), 선택·새로고침 햅틱, 원자재 이름
 │  ├─ storage/                   보안 저장소(datastore-tink): 접근 키·installation ID, 요청 헤더 값 `StoredCredentials`(AOS-007)
 │  ├─ settings/                  기기 UI 설정(Preferences DataStore): 등락 색 `DisplaySettingsStore`(AOS-014), 앱 안 언어 `AppLocale`(per-app language, AOS-015)
