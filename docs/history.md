@@ -25,6 +25,7 @@
   - import 방향 규칙(architecture.md "규칙")을 검사에 넣는다. Konsist 아키텍처 테스트(AOS-010)
 - [x] dev 변형이 로컬 dev 서버 `GET /v1/health`를 부르는 최소 화면으로 연결 확인
   - 결과(2026-11-27): flavor `dev`(`futureETP Dev`, `.dev`)·`prod`(`futureETP`, `https://futureetp-api.duckdns.org`). 아이콘은 Flutter 저장소가 RN 에셋으로 만든 적응형 아이콘을 복사(minSdk 29라 PNG mipmap 없음). Compose 1.13이 compileSdk 37.1 이상을 요구해 SDK Platform 37.2를 설치했고, Robolectric은 SDK 36부터 Java 21이 필요해 SDK 35로 돈다(AOS-003, AOS-009). `AOS_Pixel_API_36`에서 dev 서버 health `OK`를 확인
+- [x] CI(GitHub Actions `.github/workflows/check.yml`에서 `./gradlew check`). 원격은 `github.com/seyoun10/futureETP_Android`(Public, 2026-11-27)
 
 ## 3. 공통 기반
 - [x] API client: 헤더(Bearer·`X-Device-Id`), 타임아웃 15초, 봉투 디코딩, `AppError`, 재시도 규칙 (D-042, D-072)
@@ -48,6 +49,7 @@
 - [x] 공용 조회 UI: 기준 시각 줄·로딩/오류 분기·`nextUpdateAt` + 1분 자동 새로고침·앱 복귀 재조회·새 접근 키 저장 뒤 다시 조회 (D-048, D-075, D-077)
   - 결과(2026-11-27, AOS-016): `core/query/Query`(RN TanStack Query + `useAutoRefresh` 대응)와 `core/ui`의 `QueryStateView`·`LoadingView`(막대 스켈레톤 + 가운데 스피너)·`ErrorView`·`AutoRefreshEffect`·`FreshnessFooter`·`AsOfFooter`·`FooterLine`. 앱 복귀는 `appReturns`(ProcessLifecycleOwner), 새 키 저장은 `StoredCredentials.keySaves`. 빈 상태는 RN처럼 화면마다 둔다. `QueryTest`가 자동 새로고침 시각·실패 뒤 1분 재시도·staleTime 복귀·새 키 취소 재조회를, `QueryStateViewTest`가 분기와 기준 시각 줄 문구를 본다. 아직 쓰는 화면이 없어 기기 확인은 A 화면에서. C 탭 아래 줄(RN `TabFreshnessFooter`)은 C 화면 항목
 - [x] 2단계 임시 화면 `feature/devhealth`·`dev_health_*` 문구 지우기(B 화면과 함께, 2026-11-27)
+- [x] [⟲] 가로 전환·ETP 탭 세로 복귀(D-076, D-103): C title-bar의 [⟲](C-a~C-c, 바뀔 방향 휴대폰 회전 아이콘)로 `SENSOR_LANDSCAPE`/세로를 잠그고, ETP 탭으로 가거나 C를 떠나면 세로로 돌아간다. 가로는 줄인 title-bar와 차트만(탭 바·기준 시각 줄·기간 칩·C-b 기준일 버튼 숨김), 좌우는 컷아웃·옆 내비게이션 바 안쪽. 회전 때 activity를 다시 만들지 않는다(`configChanges`)
 
 ## 4. 화면 수직 슬라이스
 - [x] C-a 차트 스파이크: 봉 756·3,988개 + 이평선·rare-level 선 10개, 핀치·드래그·십자선, 이전 3년 이어 받기 범위 유지, 에뮬레이터 56~60fps (D-056, D-087, D-104, D-106, AOS-021)
@@ -55,6 +57,10 @@
   - 결과(2026-11-27): `feature/settings`(`SettingsScreen`·`SettingsViewModel`·`RareLevelsInput`·`RareLevels`)와 `feature/datasources`. 서버 설정은 앱 범위 `core/data/SettingsRepository`(RN `useSettings`·`useUpdateSettings`): 아직 끝나지 않은 PATCH를 보낸 순서대로 얹어 보이고, PATCH는 하나씩 보낸다. 실패하면 그 변경만 빠지고 저장 실패 줄을 보이며 서버 값을 다시 조회한다. 알림 대상 변경 뒤 A 목록 갱신은 훅(`onAlertCommodityChanged`)만 두었다. rare-level은 소수 첫째 자리로 반올림한 값으로 중복을 보고, 숫자 키패드 완료 키(또는 키패드가 닫힘)에서 검증·정렬·저장한다. 키패드가 올라오면 칸과 안내 줄을 끌어올리고, 맨 아래 줄 `AOS dev: 1.0.0 (빌드 N)`은 키패드가 덮는다. [초기화]는 확인 뒤 언어·등락 색(기기 기준)과 이격도차트 기본값을 되돌린다. 공용 `ScreenHeader`·`HeaderIconButton`·`SectionHeader`·`SegmentedControl`·`rememberTapHaptic`·원자재 이름(`core/ui`). A가 아직 없어 B가 임시 첫 화면이고, 알림 행은 B-a가 생길 때 연결한다. 테스트는 `RareLevelsTest`·`SettingsRepositoryTest`·`SettingsScreenTest`(Robolectric). 이 에뮬레이터에 저장된 키가 없어 기기 확인은 못 했다
 - [x] B-a 알림 설정 (D-007, D-026, D-081, D-124, AOS-018)
   - 결과(2026-11-27): `feature/alertsettings`(`AlertSettingsScreen`·`AlertSettingsViewModel`·`QuietTimeSection`·`QuietTimes`). B와 같은 `SettingsRepository`를 써서 바꾼 값이 B 알림 행에도 바로 보인다. 대상 원자재는 [없음|금|은|원유|천연가스](없음 = `alertCommodity` null), 적용 기준 요약(기준값·이평선·분포 기간, 레벨), 알림 거부 시간 스위치(켜면 23:00~07:00) + 시작·종료 버튼 → 30분 단위 48칸 시트(`ModalBottomSheet`, 반대쪽 시각은 고를 수 없음), 자정을 넘으면 `다음 날`. 권한이 꺼져 있으면 맨 위 배너 [허용]/[설정 열기](`core/push/rememberNotificationPermission`, `POST_NOTIFICATIONS`). 공용으로 옮긴 것: `SaveFailedLine`, `SegmentedControl(stacked)`, `formatRareLevel`(`core/util`), `HeaderIconButton(badge)`·`SettingsHeaderButton`(빨간 점, A·C에서 단다). 테스트는 `QuietTimesTest`·`AlertSettingsScreenTest`·`SettingsHeaderButtonTest`(Robolectric). 저장된 키가 없어 기기 확인은 못 했다
+- [x] C-c 월물차트: `GET /v1/commodities/:code/contracts`, log y축(0 이하면 선형), 보이는 범위 끝값 라벨, 범례·상세 박스 대표월물 `●`, 양끝 월물 롤 수익률, 이어 받기·기간·실패 Alert는 C-a와 공용(`ChartTabController`·`ChartPages`) (D-092, D-093, D-113, D-118)
+- [x] C 탭 바 4개(이격도차트 / 월물차트 / 월물커브 / ETP, D-111): 선택 탭 둥근 `surfaceSelected`, 탭이 바뀔 때만 햅틱(D-109), 기준 시각 줄은 지금 탭 것(C-d는 수집 시각만). C-c·C-b·C-d ViewModel은 탭을 처음 열 때 만든다
+- [x] C-b 월물커브: `GET /v1/commodities/:code/curve?baseDate`, 기준일 OS 날짜 피커(spinner), 이전·다음 기준일·[↻], 휴장일 이동 안내, 변화율 라벨 배치(`core/chart/CurveLayout.kt`), 롤 수익률 (D-090, D-091, D-114~D-123)
+- [x] C-d ETP 목록(필터·정렬은 앱에서, 기억하지 않음)·C-d-a 상세(탭 밖 스택, 웹 주소만 열기) (D-017, D-047)
 
 ## 5. 푸시
 - [x] FID 등록(`register`·`onRegistered`, v1 `fid`)으로 옮길지 원본에서 정하기(firebase-messaging 25.1+가 토큰 API를 deprecated로 둠, AOS-023)
