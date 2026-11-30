@@ -6,7 +6,7 @@
 
 ## 원본 변경 반영
 마지막 대조: futureETP `99017ee`(2026-11-30, main 기준. 브랜치 커밋이 아닌 squash 머지 커밋을 적는다). 적힌 항목 밖에 빠진 것이 있는지는 `git -C ../futureETP_ReactNative log --oneline 99017ee..origin/main -- apps/mobile packages/shared`로 그 뒤 커밋만 이 저장소 구현과 맞춰 본다. 다 보면 이 줄의 커밋을 그때의 origin/main 끝 커밋으로 바꾼다
-- [ ] 핀치 중 십자선 막기(2026-11-23, futureETP D-087 보충): 두 손가락으로 핀치하다 멈추면 길게 누르기 십자선이 켜지던 것. 핀치를 시작한 터치에서는 손가락을 댄 채 멈춰도 십자선·봉 스냅 햅틱·상세 박스를 띄우지 않고, 손을 모두 떼고 다시 길게 눌러야 나타난다(C-a·C-c 공통, futureETP `charts/useChartViewport.ts` `pinchedInTouch`). screens.md C-a 길게 누르기. `core/chart` 엔진에 반영(AOS-021), C-a 화면에서 기기 확인 뒤 체크
+- [x] 핀치 중 십자선 막기(2026-11-23, futureETP D-087 보충): 두 손가락으로 핀치하다 멈추면 길게 누르기 십자선이 켜지던 것. 핀치를 시작한 터치에서는 손가락을 댄 채 멈춰도 십자선·봉 스냅 햅틱·상세 박스를 띄우지 않고, 손을 모두 떼고 다시 길게 눌러야 나타난다(C-a·C-c 공통, futureETP `charts/useChartViewport.ts` `pinchedInTouch`). screens.md C-a 길게 누르기. `core/chart` 엔진에 반영(AOS-021), C-a 화면에서 기기 확인 뒤 체크. 에뮬레이터 C-a(GC)에서 두 손가락 핀치 뒤 멈춤·한 손가락만 남긴 채 멈춤 모두 십자선·상세 박스 없음, 다 떼고 다시 길게 누르면 나타남 확인(2026-11-30)
 - [x] 레이어 import 방향 lint 강제(2026-11-19, futureETP D-041 변경): feature 간 import 금지, 공용 계층 → features·라우트 금지. `docs/architecture.md` "규칙"과 아래 2단계에 반영됨, 확인 뒤 체크
 - [x] 첫 로딩 가운데 스피너(2026-11-19, futureETP 527a3b2, 공용 막대 스켈레톤 `LoadingView`는 반영, 차트 자리는 C-a와 함께): 첫 조회 중 스켈레톤(공용 막대·차트 격자) 위 가운데에 큰 스피너를 겹친다. 차트 탭은 차트 자리 가운데이고, 데이터가 온 뒤 첫 기간 맞춤 전(차트를 감춘 동안)에도 띄운다(e94b2c2). `../futureETP_ReactNative/docs/wireframes/screens.md` 공통 로딩 항목
 - [x] 차트 데이터가 바뀌면 십자선·상세 박스 지우기(2026-11-21, futureETP E1 수정): C-a·C-c에서 이전 3년을 앞에 붙이거나 자동 새로고침으로 데이터 배열이 바뀌면 십자선과 상세 박스를 지운다(옛 순번으로 다른 봉을 가리키지 않게). `../futureETP_ReactNative/docs/wireframes/screens.md` C-a 길게 누르기. `ChartViewportState.setData`에 반영(AOS-021), C-a 화면에서 확인 뒤 체크
@@ -22,7 +22,7 @@
   - 목록·●·🔔·거래 없음·당겨서 새로고침(햅틱·터치 차단·5초 시간 초과 안내)·자동 새로고침·[⚙] 빨간 점은 끝(`feature/commoditylist`, AOS-019). 행을 누르면 C(`feature/commodity`)로 간다. C 차트 캐시(`nextUpdateAt`까지·1시간)는 `ChartCache`, C-a 미리 조회는 두지 않는다(AOS-022)
 - [ ] C-a 이격도차트: `GET /v1/commodities/:code/disparity`, 기간 버튼 6개(D-102), 롤 음영, 십자선 상세, 가로 모드, 이전 3년 받기 중 화면 터치 차단·5초 시간 초과·실패 Alert (D-086, D-103, D-108, D-139)
   - 끝(`feature/commodity/disparity`, `core/chart`, AOS-021): 실제 조회(설정 → 조회, 자동 새로고침, 이전 3년 이어 받기·받는 중 C 화면 터치 차단·5초 시간 초과·실패 Alert), 정보 줄 두 줄(기준값 안내 포함), y축 log 눈금·특수 라벨·가이드 점선, x축 월 눈금, 고가·저가 꼬리표, 롤 음영·전환일 점선, 십자선 날짜·가격 라벨과 상세 박스, 기간 칩·가까운 기간 테두리·[↻]. 에뮬레이터에서 dev 서버 NG로 확인
-  - 남은 것: 실기기 핀치·봉 스냅 햅틱 확인(확인하면 "원본 변경 반영"의 핀치 중 십자선 막기도 체크)
+  - 남은 것: 실기기 핀치·봉 스냅 햅틱 확인(핀치 중 십자선 막기는 에뮬레이터에서 확인)
 - [x] C-c 월물차트: `GET /v1/commodities/:code/contracts`, log y축(0 이하면 선형), 보이는 범위 끝값 라벨, 범례·상세 박스 대표월물 `●`, 양끝 월물 롤 수익률, 이어 받기·기간·실패 Alert는 C-a와 공용(`ChartTabController`·`ChartPages`) (D-092, D-093, D-113, D-118)
 - [x] C 탭 바 4개(이격도차트 / 월물차트 / 월물커브 / ETP, D-111): 선택 탭 둥근 `surfaceSelected`, 탭이 바뀔 때만 햅틱(D-109), 기준 시각 줄은 지금 탭 것(C-d는 수집 시각만). C-c·C-b·C-d ViewModel은 탭을 처음 열 때 만든다
 - [x] C-b 월물커브: `GET /v1/commodities/:code/curve?baseDate`, 기준일 OS 날짜 피커(spinner), 이전·다음 기준일·[↻], 휴장일 이동 안내, 변화율 라벨 배치(`core/chart/CurveLayout.kt`), 롤 수익률 (D-090, D-091, D-114~D-123)
