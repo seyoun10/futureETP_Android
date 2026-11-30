@@ -144,22 +144,51 @@ sealed interface AwayChange {
     ) : AwayChange
 }
 
+/** y축 가격 ↔ 화면 px. [log]면 log scale(눈금도 log) */
+interface YScale {
+    val log: Boolean
+
+    fun y(price: Double): Float
+
+    fun price(y: Float): Double
+}
+
 /** 보이는 봉의 위·아래 끝 가격(봉 위 선까지 포함한 envelope)으로 정한 log y축. [top]·[bottom]은 화면 px */
 class LogYScale(
     minPrice: Double,
     maxPrice: Double,
     top: Float,
     bottom: Float,
-) {
+) : YScale {
     private val lnMax = ln(max(maxPrice, Double.MIN_VALUE))
     private val lnMin = ln(max(minPrice, Double.MIN_VALUE))
     private val pad = (bottom - top) * Y_PADDING
     private val y0 = top + pad
     private val scale = (bottom - top - 2 * pad) / max(lnMax - lnMin, 1e-9)
 
-    fun y(price: Double): Float = (y0 + (lnMax - ln(price)) * scale).toFloat()
+    override val log: Boolean get() = true
 
-    fun price(y: Float): Double = exp(lnMax - (y - y0) / scale)
+    override fun y(price: Double): Float = (y0 + (lnMax - ln(price)) * scale).toFloat()
+
+    override fun price(y: Float): Double = exp(lnMax - (y - y0) / scale)
+}
+
+/** 0 이하 값이 있어 log를 못 쓸 때의 선형 y축(C-c, 2020-04 CL 음수 정산, D-113) */
+class LinearYScale(
+    private val minPrice: Double,
+    private val maxPrice: Double,
+    top: Float,
+    bottom: Float,
+) : YScale {
+    private val pad = (bottom - top) * Y_PADDING
+    private val y0 = top + pad
+    private val scale = (bottom - top - 2 * pad) / max(maxPrice - minPrice, 1e-9)
+
+    override val log: Boolean get() = false
+
+    override fun y(price: Double): Float = (y0 + (maxPrice - price) * scale).toFloat()
+
+    override fun price(y: Float): Double = maxPrice - (y - y0) / scale
 }
 
 /** [range] 안 봉의 envelope 최저·최고 가격. 값이 없으면 null */

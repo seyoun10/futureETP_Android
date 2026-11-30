@@ -13,7 +13,7 @@ internal class ChartFrame(
     val window: BarWindow,
     /** 일부라도 보이는 봉(y 맞춤용) */
     val range: IntRange,
-    val scale: LogYScale,
+    val scale: YScale,
 ) {
     val barPx: Float = plotWidth / window.span.toFloat()
 
@@ -33,15 +33,17 @@ internal class ChartFrame(
 
 private const val BAR_HALF = 0.5
 
-/** 봉 계열 하나의 프레임 계산. y축 라벨 폭은 계열이 바뀔 때만 잰다 */
+/**
+ * 계열 하나의 프레임 계산. [hi]·[lo]는 봉마다 y 맞춤 위·아래 끝, [labelWidth]는 우측 y축 라벨 자리(가장 긴 라벨 + 여백)다.
+ * [log]가 false면 선형 y축(0 이하 값이 있을 때, D-113)
+ */
 internal class ChartGeometry(
+    private val hi: DoubleArray,
+    private val lo: DoubleArray,
+    val labelWidth: Float,
     private val text: ChartText,
-    private val series: CandleSeries,
-    priceDecimals: Int,
+    private val log: Boolean = true,
 ) {
-    /** 우측 y축 라벨 자리(가장 큰 가격 라벨 + 여백) */
-    val labelWidth: Float = text.width(formatPrice(series.hi.maxOrNull() ?: 1.0, priceDecimals)) + text.yLabelPad
-
     fun frame(
         width: Float,
         height: Float,
@@ -50,17 +52,23 @@ internal class ChartGeometry(
     ): ChartFrame? {
         val plotWidth = width - labelWidth
         val plotHeight = height - text.xLabelHeight
-        val range = visibleRange(series.size, window)
-        val prices = range?.let { priceRange(series.hi, series.lo, it) }
+        val range = visibleRange(hi.size, window)
+        val prices = range?.let { priceRange(hi, lo, it) }
         val fits = plotWidth > 0 && plotHeight > dataTop
         if (range == null || prices == null || !fits) return null
-        return ChartFrame(
-            plotWidth,
-            plotHeight,
-            dataTop,
-            window,
-            range,
-            LogYScale(prices.first, prices.second, dataTop, plotHeight),
-        )
+        val (min, max) = prices
+        val scale =
+            if (log) LogYScale(min, max, dataTop, plotHeight) else LinearYScale(min, max, dataTop, plotHeight)
+        return ChartFrame(plotWidth, plotHeight, dataTop, window, range, scale)
+    }
+
+    companion object {
+        /** 우측 y축 라벨 자리: [prices] 중 가장 긴 가격 라벨 + 여백 */
+        fun labelWidth(
+            text: ChartText,
+            prices: Iterable<Double>,
+            priceDecimals: Int,
+        ): Float =
+            (prices.maxOfOrNull { text.width(formatPrice(it, priceDecimals)) } ?: text.width("0")) + text.yLabelPad
     }
 }

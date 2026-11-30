@@ -2,44 +2,18 @@ package io.github.seyoon.futureetp.core.chart
 
 import android.graphics.Paint
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.graphics.toArgb
-import androidx.compose.ui.layout.Layout
-import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.unit.dp
-import io.github.seyoon.futureetp.R
-import io.github.seyoon.futureetp.core.theme.AppColors
 import io.github.seyoon.futureetp.core.theme.ChartColors
-import io.github.seyoon.futureetp.core.theme.Spacing
 import io.github.seyoon.futureetp.core.theme.UpDownPalette
 import io.github.seyoon.futureetp.core.util.formatPrice
 import java.time.LocalDate
@@ -72,14 +46,6 @@ private const val BODY_RATIO = 0.7f
 
 /** `drawLines`의 선분 하나 = float 4개 */
 private const val SEGMENT = 4
-
-/** 가이드 점선(십자선·현재가·대표월물 전환일)의 선·빈칸 길이(RN `GUIDE_DASH`) */
-private val GUIDE_DASH = 2.dp
-
-/** 이웃 월 라벨 사이 최소 여백(RN `TICK_GAP`) */
-private val TICK_GAP = 8.dp
-
-private val RESET_SIZE = 40.dp
 
 /** 차트가 그리는 값 묶음. 계열·선·라벨이 바뀔 때만 새로 만든다 */
 class CandleChartData(
@@ -122,35 +88,33 @@ fun CandleChart(
 ) {
     val density = LocalDensity.current
     val chartText = remember(density) { ChartText(density) }
-    val geometry = remember(chartText, data) { ChartGeometry(chartText, data.series, data.priceDecimals) }
+    val s = data.series
+    val geometry =
+        remember(chartText, data) {
+            ChartGeometry(
+                s.hi,
+                s.lo,
+                ChartGeometry.labelWidth(chartText, listOfNotNull(s.hi.maxOrNull()), data.priceDecimals),
+                chartText,
+            )
+        }
     val axisStyle =
         remember(chartText, text) { AxisStyle(chartText, with(density) { TICK_GAP.toPx() }, text.monthNames) }
-    var dataTop by remember { mutableFloatStateOf(0f) }
-
-    Box(modifier) {
-        ChartCanvas(state, data, text, palette, chartText, geometry, axisStyle) { dataTop }
-        overlayTop?.let { content ->
-            Box(
-                Modifier
-                    .fillMaxWidth()
-                    .background(AppColors.overlay)
-                    .onSizeChanged { dataTop = it.height.toFloat() },
-            ) { content() }
-        }
-        onResetView?.let { reset ->
-            ResetButton {
-                state.hideCrosshair()
-                reset()
-            }
-        }
-        state.crosshair?.let { index ->
-            if (index <
-                data.series.size
-            ) {
-                DetailBoxPlacement(state, data, geometry, index, { dataTop }) { detail(index) }
-            }
-        }
-    }
+    val widths = rememberLineWidths(data.lines)
+    ChartBox(
+        state,
+        geometry,
+        s.size,
+        modifier,
+        overlayTop,
+        onResetView,
+        marksAt = { frame, i, visit ->
+            visit(frame.scale.y(s.high[i]), frame.scale.y(s.low[i]))
+            visitLines(data.lines, widths, i, frame.scale, visit)
+        },
+        canvas = { dataTop -> ChartCanvas(state, data, text, palette, chartText, geometry, axisStyle, dataTop) },
+        detail = detail,
+    )
 }
 
 @Suppress("LongParameterList")
@@ -168,13 +132,11 @@ private fun ChartCanvas(
     val buffers = remember(data.series) { CandleBuffers(data.series.size) }
     val paints = remember { CandlePaints() }
     Canvas(Modifier.fillMaxSize().chartGestures(state)) {
-        val frame = geometry.frame(size.width, size.height, state.window, dataTop()) ?: return@Canvas
-        state.plotLeft = 0f
-        state.plotWidth = frame.plotWidth
-        val dash = PathEffect.dashPathEffect(floatArrayOf(GUIDE_DASH.toPx(), GUIDE_DASH.toPx()))
+        val frame = beginFrame(state, geometry, dataTop()) ?: return@Canvas
+        val dash = guideDash()
         val axes = axisLayout(frame, axisStyle, data.dates, data.priceLabels, data.priceDecimals)
         val s = data.series
-        val crosshair = state.crosshair?.takeIf { it < s.size }?.let { Offset(frame.x(it), frame.scale.y(s.close[it])) }
+        val crosshair = crosshairPoint(state, frame, s.size) { s.close[it] }
         clipRect(0f, 0f, frame.plotWidth, frame.plotHeight) {
             drawRoll(data.roll, frame, dash)
             drawGrid(frame, axes)
@@ -237,56 +199,6 @@ private fun DrawScope.drawCandles(
     }
 }
 
-/**
- * 차트 하단 가운데 [↻](restore 아이콘): 드래그·핀치로 바꾼 범위를 선택한 기간의 최근 위치로 되돌린다(RN `ChartResetButton`).
- * x축 라벨 바로 위에 띄운다
- */
-@Composable
-private fun BoxScope.ResetButton(onClick: () -> Unit) {
-    Box(
-        Modifier
-            .align(Alignment.BottomCenter)
-            .padding(bottom = X_LABEL_HEIGHT + Spacing.sm)
-            .size(RESET_SIZE)
-            .background(AppColors.surface, CircleShape)
-            .border(1.dp, AppColors.separator, CircleShape)
-            .clip(CircleShape)
-            .clickable(role = Role.Button, onClick = onClick),
-        contentAlignment = Alignment.Center,
-    ) {
-        Icon(
-            painterResource(R.drawable.ic_restore),
-            contentDescription = stringResource(R.string.chart_reset_view),
-            tint = AppColors.text,
-        )
-    }
-}
-
-/** 상세 박스를 재고 귀퉁이에 놓는다. 창·정보 줄 높이는 배치 단계에서 읽어 십자선이 움직여도 다시 그리기만 한다 */
-@Composable
-private fun BoxScope.DetailBoxPlacement(
-    state: ChartViewportState,
-    data: CandleChartData,
-    geometry: ChartGeometry,
-    index: Int,
-    dataTop: () -> Float,
-    content: @Composable () -> Unit,
-) {
-    val density = LocalDensity.current
-    val widths =
-        remember(data.lines, density) { FloatArray(data.lines.size) { data.lines[it].widthDp * density.density } }
-    val inset = with(density) { Spacing.sm.toPx() }
-    Layout(content, Modifier.matchParentSize()) { measurables, constraints ->
-        val box = measurables.first().measure(constraints.copy(minWidth = 0, minHeight = 0))
-        layout(constraints.maxWidth, constraints.maxHeight) {
-            val frame =
-                geometry.frame(constraints.maxWidth.toFloat(), constraints.maxHeight.toFloat(), state.window, dataTop())
-                    ?: return@layout
-            box.place(detailOffset(frame, data.series, data.lines, widths, index, box.width, box.height, inset))
-        }
-    }
-}
-
 private const val HALF_PX = 0.5f
 
 /** `drawLines`용 배열의 [n]번째 선분(x0, y0, x1, y1)에 세로선을 쓴다 */
@@ -318,7 +230,7 @@ private class CandleBuffers(
         s: CandleSeries,
         range: IntRange,
         x: (Int) -> Float,
-        scale: LogYScale,
+        scale: YScale,
     ) {
         upCount = 0
         downCount = 0

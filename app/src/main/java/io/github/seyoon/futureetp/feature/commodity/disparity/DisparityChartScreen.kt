@@ -5,9 +5,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -34,6 +32,7 @@ import io.github.seyoon.futureetp.core.chart.DetailPair
 import io.github.seyoon.futureetp.core.chart.DetailRow
 import io.github.seyoon.futureetp.core.chart.ExtremeTagText
 import io.github.seyoon.futureetp.core.chart.OlderDataIndicator
+import io.github.seyoon.futureetp.core.chart.OlderFailedAlert
 import io.github.seyoon.futureetp.core.chart.PeriodChips
 import io.github.seyoon.futureetp.core.chart.nearestPeriod
 import io.github.seyoon.futureetp.core.theme.AppColors
@@ -76,7 +75,8 @@ fun DisparityChartTab(
             DisparityChartView(code, data, current, settings.data?.basis, viewModel)
         }
     }
-    OlderFailedAlert(viewModel)
+    val olderFailed by viewModel.olderFailed.collectAsStateWithLifecycle()
+    OlderFailedAlert(olderFailed, viewModel::dismissOlderFailed)
 }
 
 @Composable
@@ -239,24 +239,4 @@ private fun CrosshairDetail(
             DetailRow(label, formatPrice(price, decimals), color = line.line.color)
         }
     }
-}
-
-/** 이전 3년 받기 실패·시간 초과(D-139) */
-@Composable
-private fun OlderFailedAlert(viewModel: DisparityChartViewModel) {
-    val failed by viewModel.olderFailed.collectAsStateWithLifecycle()
-    if (!failed) return
-    AlertDialog(
-        onDismissRequest = viewModel::dismissOlderFailed,
-        confirmButton = {
-            TextButton(onClick = viewModel::dismissOlderFailed) {
-                Text(stringResource(R.string.common_confirm), color = AppColors.text)
-            }
-        },
-        title = { Text(stringResource(R.string.chart_older_failed_title)) },
-        text = { Text(stringResource(R.string.chart_older_failed_message)) },
-        containerColor = AppColors.surface,
-        titleContentColor = AppColors.text,
-        textContentColor = AppColors.textSecondary,
-    )
 }

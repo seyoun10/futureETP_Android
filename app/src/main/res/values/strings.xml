@@ -192,4 +192,13 @@
     <string name="disparity_hint_adjusted">%1$s: 롤 규칙대로 월물을 갈아탄 수익률을 이어 붙인 조정 가격입니다. 실제 월물 가격과 다릅니다.</string>
     <string name="disparity_hint_fallback">이 원자재에는 %1$s 상품이 없어 대표월물로 대신 보여 줍니다.</string>
     <string name="disparity_hint_same_as_kr">금·은은 미국형이 한국형과 같습니다.</string>
+    <string name="commodity_tab_disparity">이격도차트</string>
+    <string name="commodity_tab_contracts">월물차트</string>
+    <string name="commodity_tab_curve">월물커브</string>
+    <string name="commodity_tab_etps">ETP</string>
+    <string name="commodity_tab_not_ready">이 탭은 아직 준비 중입니다.</string>
+    <string name="contracts_provisional">(잠정)</string>
+    <string name="contracts_roll_yield">롤 수익률</string>
+    <string name="contracts_no_data">표시할 월물이 없습니다.</string>
+    <string name="curve_per_year">%1$s/년</string>
 </resources>

@@ -12,6 +12,7 @@ import io.github.seyoon.futureetp.core.api.model.MaPeriod
 import io.github.seyoon.futureetp.core.chart.ChartGesture
 import io.github.seyoon.futureetp.core.chart.ChartPeriod
 import io.github.seyoon.futureetp.core.data.SettingsRepository
+import io.github.seyoon.futureetp.feature.commodity.OLDER_TIMEOUT_MS
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi

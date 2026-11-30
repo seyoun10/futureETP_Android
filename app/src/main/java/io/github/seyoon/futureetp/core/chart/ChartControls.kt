@@ -18,8 +18,10 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -30,8 +32,11 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import io.github.seyoon.futureetp.R
 import io.github.seyoon.futureetp.core.theme.AppColors
@@ -60,16 +65,26 @@ fun DetailBox(content: @Composable () -> Unit) {
     ) { content() }
 }
 
-/** 상세 박스 한 줄: 이름은 왼쪽, 값은 오른쪽 정렬. 둘 사이는 최소 [Spacing.md] */
+/**
+ * 상세 박스 한 줄: 이름은 왼쪽, 값은 오른쪽 정렬. 둘 사이는 최소 [Spacing.md].
+ * [mark]는 이름 뒤 표식(C-c 대표월물 ●)으로, 줄 색을 따르지 않고 A 원자재 목록과 같은 색이다
+ */
 @Composable
 fun DetailRow(
     label: String,
     value: String?,
     modifier: Modifier = Modifier,
     color: Color = AppColors.text,
+    mark: String? = null,
 ) {
     Row(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-        Text(label, style = detailText.copy(color = color))
+        Text(
+            buildAnnotatedString {
+                append(label)
+                if (mark != null) withStyle(SpanStyle(color = AppColors.textSecondary)) { append(mark) }
+            },
+            style = detailText.copy(color = color),
+        )
         if (value != null) {
             Spacer(Modifier.width(Spacing.md))
             Text(value, style = detailText.copy(color = color))
@@ -198,4 +213,26 @@ fun OlderDataIndicator(modifier: Modifier = Modifier) {
             CircularProgressIndicator(Modifier.size(24.dp), color = AppColors.text, strokeWidth = 2.dp)
         }
     }
+}
+
+/** 이전 3년 받기 실패·시간 초과 공통 Alert(D-139). [확인]은 닫기만 한다 */
+@Composable
+fun OlderFailedAlert(
+    failed: Boolean,
+    onDismiss: () -> Unit,
+) {
+    if (!failed) return
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        confirmButton = {
+            TextButton(onClick = onDismiss) {
+                Text(stringResource(R.string.common_confirm), color = AppColors.text)
+            }
+        },
+        title = { Text(stringResource(R.string.chart_older_failed_title)) },
+        text = { Text(stringResource(R.string.chart_older_failed_message)) },
+        containerColor = AppColors.surface,
+        titleContentColor = AppColors.text,
+        textContentColor = AppColors.textSecondary,
+    )
 }

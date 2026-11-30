@@ -13,7 +13,7 @@ app/src/main/java/io/github/seyoon/futureetp/
 │  ├─ commoditylist/             A
 │  ├─ calendar/                  A-a 휴장 달력(일정의 기기 로컬 변환 `LocalSchedule`, 달 칸 `MonthGrid`)
 │  ├─ settings/ alertsettings/ accesskey/ datasources/   B, B-a, B-b, B > 데이터 출처
-│  └─ commodity/                 C: 틀(title-bar·기준 시각 줄·받는 중 터치 차단) + disparity(C-a)·contractchart(C-c)·curve(C-b)·etp(C-d, C-d-a)
+│  └─ commodity/                 C: 틀(title-bar·탭 바·기준 시각 줄·받는 중 터치 차단, 차트 탭 공통 `ChartTabController`) + disparity(C-a)·contracts(C-c)·curve(C-b)·etp(C-d, C-d-a)
 ├─ core/
 │  ├─ api/                       HTTP 클라이언트(`ApiClient`), AppError, 엔드포인트(`Endpoints.kt`)
 │  │  └─ model/                  계약 `schemas/*.json`과 맞춘 @Serializable 응답·요청·query 모델(AOS-012)

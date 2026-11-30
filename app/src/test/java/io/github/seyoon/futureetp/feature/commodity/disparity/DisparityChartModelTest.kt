@@ -6,6 +6,7 @@ import io.github.seyoon.futureetp.core.api.model.Holding
 import io.github.seyoon.futureetp.core.api.model.RareLevel
 import io.github.seyoon.futureetp.core.chart.RollMarks
 import io.github.seyoon.futureetp.core.theme.ChartColors
+import io.github.seyoon.futureetp.feature.commodity.prependedShift
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull

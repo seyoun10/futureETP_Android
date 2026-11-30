@@ -26,6 +26,7 @@ import androidx.navigation3.ui.NavDisplay
 import io.github.seyoon.futureetp.AppContainer
 import io.github.seyoon.futureetp.BuildConfig
 import io.github.seyoon.futureetp.R
+import io.github.seyoon.futureetp.core.api.contractsChart
 import io.github.seyoon.futureetp.core.api.disparityChart
 import io.github.seyoon.futureetp.core.api.model.CommodityCode
 import io.github.seyoon.futureetp.core.api.settings
@@ -37,6 +38,7 @@ import io.github.seyoon.futureetp.feature.calendar.CalendarRoute
 import io.github.seyoon.futureetp.feature.calendar.CalendarViewModel
 import io.github.seyoon.futureetp.feature.commodity.CommodityRoute
 import io.github.seyoon.futureetp.feature.commodity.CommodityViewModel
+import io.github.seyoon.futureetp.feature.commodity.contracts.ContractChartViewModel
 import io.github.seyoon.futureetp.feature.commodity.disparity.DisparityChartViewModel
 import io.github.seyoon.futureetp.feature.commoditylist.CommodityListRoute
 import io.github.seyoon.futureetp.feature.commoditylist.CommodityListViewModel
@@ -198,7 +200,23 @@ private fun CommodityEntry(
                     }
                 },
         )
-    CommodityRoute(vm, disparity, onBack, onOpenSettings)
+    // C-c는 탭을 처음 열 때 만든다. nav 항목에 묶여 탭을 오가도 기간·데이터를 기억한다
+    val contracts: @Composable () -> ContractChartViewModel = {
+        viewModel(
+            key = "${code.name}-contracts",
+            factory =
+                viewModelFactory {
+                    initializer {
+                        ContractChartViewModel(
+                            fetch = { container.apiClient.contractsChart(code, it) },
+                            appReturns = container.appReturns,
+                            invalidations = container.credentials.keySaves,
+                        )
+                    }
+                },
+        )
+    }
+    CommodityRoute(vm, disparity, contracts, onBack, onOpenSettings)
 }
 
 @Composable

@@ -8,16 +8,18 @@ import io.github.seyoon.futureetp.core.api.model.DisparityQuery
 import io.github.seyoon.futureetp.core.chart.ChartGesture
 import io.github.seyoon.futureetp.core.chart.ChartPeriod
 import io.github.seyoon.futureetp.core.chart.ChartViewportState
-import io.github.seyoon.futureetp.core.data.DisparityChartPages
+import io.github.seyoon.futureetp.core.data.ChartPages
+import io.github.seyoon.futureetp.core.data.DisparityPaging
 import io.github.seyoon.futureetp.core.data.SettingsRepository
 import io.github.seyoon.futureetp.core.query.Query
 import io.github.seyoon.futureetp.core.query.QueryState
+import io.github.seyoon.futureetp.feature.commodity.ChartTabController
+import io.github.seyoon.futureetp.feature.commodity.prependedShift
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.coroutineScope
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -31,34 +33,12 @@ import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
-import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import java.time.LocalDate
-
-/** 이전 3년 받기가 이 시간 안에 끝나지 않으면 로딩·차단을 거두고 실패 Alert를 띄운다(D-139) */
-const val OLDER_TIMEOUT_MS = 5_000L
 
 /** 설정(기준값·이평선·윈도·rare 레벨)으로 만든 C-a 조회 값(D-086) */
 fun disparityQuery(settings: DeviceSettings): DisparityQuery =
     DisparityQuery(settings.basis, settings.maPeriod, settings.window, settings.rareLevels)
-
-/**
- * 봉 배열이 바뀔 때 앞에 붙은 봉 수. 옛 첫 봉이 새 배열에 있으면 그 순번(이전 3년), 새 첫 봉이 옛 배열에 있으면 음수(새로고침으로 창이 밀림).
- * 보던 날짜 범위를 그대로 두는 데 쓴다(D-104)
- */
-fun prependedShift(
-    old: List<LocalDate>,
-    new: List<LocalDate>,
-): Int {
-    val prepended = old.firstOrNull()?.let(new::binarySearch) ?: -1
-    val dropped = new.firstOrNull()?.let(old::binarySearch) ?: -1
-    return when {
-        prepended >= 0 -> prepended
-        dropped >= 0 -> -dropped
-        else -> 0
-    }
-}
 
 /**
  * C-a 이격도차트 탭(screens.md C-a, RN `DisparityChartScreen` + `useChartPeriodView` + `useOlderPages`).
@@ -75,12 +55,10 @@ class DisparityChartViewModel(
     private val now: () -> Long = System::currentTimeMillis,
     private val modelDispatcher: CoroutineDispatcher = Dispatchers.Default,
 ) : ViewModel() {
-    val viewport = ChartViewportState()
-
     val settingsState: StateFlow<QueryState<DeviceSettings>> = settings.state
     private val retrySettings = settings::retry
 
-    private val pages = MutableStateFlow<DisparityChartPages?>(null)
+    private val pages = MutableStateFlow<ChartPages<DisparityChart>?>(null)
 
     val chart: StateFlow<QueryState<DisparityChart>> =
         pages
@@ -96,39 +74,15 @@ class DisparityChartViewModel(
     /** [chart]의 데이터로 만든 차트 입력. 데이터가 와도 만들기 전까지 null이다 */
     val model: StateFlow<DisparityChartModel?> = _model.asStateFlow()
 
-    private val _period = MutableStateFlow(ChartPeriod.DEFAULT)
-    val period: StateFlow<ChartPeriod> = _period.asStateFlow()
-
-    private val _gesture = MutableStateFlow<ChartGesture?>(null)
-
-    /** 제스처로 기간 범위에서 벗어났으면 그 제스처. 한 번 핀치하면 이후 드래그해도 ZOOM이다 */
-    val gesture: StateFlow<ChartGesture?> = _gesture.asStateFlow()
-
-    private val _range = MutableStateFlow<IntRange?>(null)
-
-    /** 보이는 봉 범위(저점대비·고점대비, 가까운 기간) */
-    val range: StateFlow<IntRange?> = _range.asStateFlow()
-
-    private val _loadingOlder = MutableStateFlow(false)
-
-    /** 이전 3년을 받는 동안 true. 차트 터치와 C 화면 전체 터치를 막는다(D-108, D-139) */
-    val loadingOlder: StateFlow<Boolean> = _loadingOlder.asStateFlow()
-
-    private val _olderFailed = MutableStateFlow(false)
-
-    /** 이전 3년 받기 실패·시간 초과 Alert */
-    val olderFailed: StateFlow<Boolean> = _olderFailed.asStateFlow()
-
-    private var olderRun = 0
+    private val tab = ChartTabController(viewModelScope) { pages.value }
+    val viewport: ChartViewportState get() = tab.viewport
+    val period: StateFlow<ChartPeriod> = tab.period
+    val gesture: StateFlow<ChartGesture?> = tab.gesture
+    val range: StateFlow<IntRange?> = tab.range
+    val loadingOlder: StateFlow<Boolean> = tab.loadingOlder
+    val olderFailed: StateFlow<Boolean> = tab.olderFailed
 
     init {
-        viewport.showPeriod(_period.value.bars)
-        viewport.onViewChange =
-            { next -> _gesture.update { prev -> if (next != null && prev == ChartGesture.ZOOM) prev else next } }
-        viewport.onVisibleRange = { r ->
-            _range.value = r
-            if (r.first == 0) loadOlder()
-        }
         viewModelScope.launch {
             settings.state
                 .map { it.data?.let(::disparityQuery) }
@@ -144,7 +98,7 @@ class DisparityChartViewModel(
                 .collect { data ->
                     val next = withContext(modelDispatcher) { disparityChartModel(data) }
                     val shift = prependedShift(_model.value?.dates.orEmpty(), next.dates)
-                    viewport.setData(next.bars.size, shift)
+                    tab.setData(next.bars.size, shift)
                     _model.value = next
                 }
         }
@@ -154,8 +108,9 @@ class DisparityChartViewModel(
     private suspend fun follow(query: DisparityQuery): Nothing =
         coroutineScope {
             pages.value =
-                DisparityChartPages(
+                ChartPages(
                     this,
+                    DisparityPaging,
                     fetchPage = { before -> fetch(query.copy(before = before)) },
                     appReturns = appReturns,
                     invalidations = invalidations,
@@ -168,62 +123,9 @@ class DisparityChartViewModel(
         if (pages.value == null) retrySettings() else pages.value?.query?.refetch()
     }
 
-    /** 기간 칩. 십자선을 지우고 마지막 봉에 맞춘다 */
-    fun selectPeriod(next: ChartPeriod) {
-        _period.value = next
-        resetView()
-    }
+    fun selectPeriod(next: ChartPeriod) = tab.selectPeriod(next)
 
-    /** [↻] 되돌리기: 선택한 기간의 최근 위치로 */
-    fun resetView() {
-        _gesture.value = null
-        viewport.showPeriod(_period.value.bars)
-    }
+    fun resetView() = tab.resetView()
 
-    /**
-     * 가장 과거 봉이 보이면 이전 3년을 받는다(D-104). 보이는 범위를 알릴 때만 확인해 실패해도 같은 자리에서 반복하지 않는다.
-     * 5초가 지나면 로딩을 거두고 실패 Alert. 거둔 회차의 늦은 응답은 데이터만 붙인다(D-139)
-     */
-    private fun loadOlder() {
-        val target = pages.value
-        val before =
-            target
-                ?.query
-                ?.state
-                ?.value
-                ?.data
-                ?.let(DisparityChartPages::nextBefore)
-        if (target == null || before == null || _loadingOlder.value) return
-        val run = ++olderRun
-        setLoading(true)
-        viewModelScope.launch {
-            val timer =
-                launch {
-                    delay(OLDER_TIMEOUT_MS)
-                    finishOlder(run, failed = true)
-                }
-            val ok = target.fetchOlder()
-            timer.cancel()
-            finishOlder(run, failed = !ok)
-        }
-    }
-
-    private fun finishOlder(
-        run: Int,
-        failed: Boolean,
-    ) {
-        if (run != olderRun) return
-        olderRun++
-        setLoading(false)
-        if (failed) _olderFailed.value = true
-    }
-
-    private fun setLoading(loading: Boolean) {
-        _loadingOlder.value = loading
-        viewport.locked = loading
-    }
-
-    fun dismissOlderFailed() {
-        _olderFailed.value = false
-    }
+    fun dismissOlderFailed() = tab.dismissOlderFailed()
 }

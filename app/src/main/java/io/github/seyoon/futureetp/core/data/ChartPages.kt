@@ -1,42 +1,63 @@
 package io.github.seyoon.futureetp.core.data
 
-import io.github.seyoon.futureetp.core.api.model.DisparityChart
 import io.github.seyoon.futureetp.core.query.Query
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emptyFlow
+import java.time.Instant
 import java.time.LocalDate
 
+/** 3년 단위 차트 응답 하나를 이어 붙이는 방법(C-a·C-c) */
+interface ChartPaging<T> {
+    /** 다음(이전) 페이지 기준일. 더 없으면 null */
+    fun nextBefore(chart: T): LocalDate?
+
+    /** 최근 쪽 [latest] 앞에 이전 페이지 [older]를 붙인다 */
+    fun prepend(
+        latest: T,
+        older: T,
+    ): T
+
+    fun nextUpdateAt(chart: T): Instant?
+}
+
 /**
- * C-a 조회 하나(RN `useDisparityChart` infinite query). 서버는 3년씩 주고(D-104) 이전 페이지는 지금까지 받은 가장 이른 봉보다 이전 3년이다.
- * 받은 페이지를 한 응답처럼 이어 붙인다(최근 페이지 값 + 이전 페이지 봉을 앞에). 새로고침은 받은 페이지 수만큼 최근부터 다시 받는다
- * (최근 페이지만 다시 받으면 3년 창이 밀려 이음매 봉이 빠진다)
+ * C-a·C-c 조회 하나(RN `useInfiniteQuery` + `useOlderPages`). 서버는 3년씩 주고(D-104) 이전 페이지는 지금까지 받은 가장 이른 날보다 이전 3년이다.
+ * 받은 페이지를 한 응답처럼 이어 붙인다(최근 페이지 값 + 이전 페이지를 앞에). 새로고침은 받은 페이지 수만큼 최근부터 다시 받는다
+ * (최근 페이지만 다시 받으면 3년 창이 밀려 이음매 날이 빠진다)
  */
-class DisparityChartPages(
+class ChartPages<T : Any>(
     scope: CoroutineScope,
-    private val fetchPage: suspend (before: LocalDate?) -> DisparityChart,
+    private val paging: ChartPaging<T>,
+    private val fetchPage: suspend (before: LocalDate?) -> T,
     appReturns: Flow<Unit> = emptyFlow(),
     invalidations: Flow<Unit> = emptyFlow(),
     now: () -> Long = System::currentTimeMillis,
 ) {
     private var pageCount = 1
 
-    val query: Query<DisparityChart> =
+    val query: Query<T> =
         Query(
             scope,
             fetch = { fetchPages(pageCount) },
-            nextUpdateAt = { it.freshness.nextUpdateAt },
+            nextUpdateAt = paging::nextUpdateAt,
             appReturns = appReturns,
             invalidations = invalidations,
             now = now,
         )
 
-    private suspend fun fetchPages(count: Int): DisparityChart {
+    /** 받은 데이터에 이전 페이지가 더 있으면 true */
+    val hasOlder: Boolean
+        get() =
+            query.state.value.data
+                ?.let(paging::nextBefore) != null
+
+    private suspend fun fetchPages(count: Int): T {
         var merged = fetchPage(null)
         repeat(count - 1) {
-            val before = nextBefore(merged) ?: return merged
-            merged = prepend(merged, fetchPage(before))
+            val before = paging.nextBefore(merged) ?: return merged
+            merged = paging.prepend(merged, fetchPage(before))
         }
         return merged
     }
@@ -48,7 +69,7 @@ class DisparityChartPages(
     suspend fun fetchOlder(): Boolean {
         val before =
             query.state.value.data
-                ?.let(::nextBefore) ?: return true
+                ?.let(paging::nextBefore) ?: return true
         val older =
             try {
                 Result.success(fetchPage(before))
@@ -61,22 +82,11 @@ class DisparityChartPages(
             }
         older.onSuccess {
             val current = query.state.value.data
-            if (current != null && nextBefore(current) == before) {
+            if (current != null && paging.nextBefore(current) == before) {
                 pageCount++
-                query.setData(prepend(current, it))
+                query.setData(paging.prepend(current, it))
             }
         }
         return older.isSuccess
-    }
-
-    companion object {
-        /** 다음(이전) 페이지 기준일. 더 없으면 null */
-        fun nextBefore(chart: DisparityChart): LocalDate? =
-            if (chart.hasMore) chart.bars.firstOrNull()?.tradeDate else null
-
-        fun prepend(
-            latest: DisparityChart,
-            older: DisparityChart,
-        ): DisparityChart = latest.copy(bars = older.bars + latest.bars, hasMore = older.hasMore)
     }
 }

@@ -75,7 +75,8 @@ internal fun axisLayout(
             PlacedLabel(y, formatPrice(labels[i].price, priceDecimals), labels[i].color)
         }
     val specialYs = FloatArray(special.size) { special[it].y }
-    val ticks = logTicks(frame.scale.price(frame.plotHeight), frame.scale.price(0f), Y_TICK_COUNT)
+    val (bottom, top) = frame.scale.price(frame.plotHeight) to frame.scale.price(0f)
+    val ticks = if (frame.scale.log) logTicks(bottom, top, Y_TICK_COUNT) else niceTicks(bottom, top, Y_TICK_COUNT)
     val decimals = tickDecimals(ticks, priceDecimals)
     val yTicks =
         ticks.mapNotNull { t ->

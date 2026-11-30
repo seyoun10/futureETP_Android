@@ -182,4 +182,13 @@
     <string name="disparity_hint_adjusted">%1$s: adjusted prices chaining the returns of rolling contracts by the rule. They differ from actual contract prices.</string>
     <string name="disparity_hint_fallback">This commodity has no %1$s product, so the front month is shown instead.</string>
     <string name="disparity_hint_same_as_kr">For gold and silver, US style is the same as Korean style.</string>
+    <string name="commodity_tab_disparity">Disparity</string>
+    <string name="commodity_tab_contracts">Contracts</string>
+    <string name="commodity_tab_curve">Curve</string>
+    <string name="commodity_tab_etps">ETP</string>
+    <string name="commodity_tab_not_ready">This tab is not ready yet.</string>
+    <string name="contracts_provisional">(provisional)</string>
+    <string name="contracts_roll_yield">Roll yield</string>
+    <string name="contracts_no_data">No contracts to show.</string>
+    <string name="curve_per_year">%1$s/yr</string>
 </resources>
