@@ -196,6 +196,7 @@
     <string name="commodity_tab_contracts">월물차트</string>
     <string name="commodity_tab_curve">월물커브</string>
     <string name="commodity_tab_etps">ETP</string>
+    <string name="commodity_rotate">가로/세로 전환</string>
     <string name="contracts_provisional">(잠정)</string>
     <string name="contracts_roll_yield">롤 수익률</string>
     <string name="contracts_no_data">표시할 월물이 없습니다.</string>

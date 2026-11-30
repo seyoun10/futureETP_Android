@@ -186,6 +186,7 @@
     <string name="commodity_tab_contracts">Contracts</string>
     <string name="commodity_tab_curve">Curve</string>
     <string name="commodity_tab_etps">ETP</string>
+    <string name="commodity_rotate">Rotate screen</string>
     <string name="contracts_provisional">(provisional)</string>
     <string name="contracts_roll_yield">Roll yield</string>
     <string name="contracts_no_data">No contracts to show.</string>

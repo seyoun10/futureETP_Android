@@ -46,6 +46,7 @@ import io.github.seyoon.futureetp.core.theme.Radius
 import io.github.seyoon.futureetp.core.theme.Size
 import io.github.seyoon.futureetp.core.theme.Spacing
 import io.github.seyoon.futureetp.core.ui.CenterSpinner
+import io.github.seyoon.futureetp.core.ui.isLandscape
 import io.github.seyoon.futureetp.core.ui.rememberTapHaptic
 
 // 차트 탭 공용 조각(C-a·C-b·C-c): 상세 박스, 기간 칩, 스켈레톤, 과거 데이터 로딩 표시
@@ -106,7 +107,8 @@ fun DetailPair(
 
 /**
  * C-a·C-c 기간 칩 한 줄(RN `PeriodChips`, screens.md C-a 기간과 제스처). 칩이 줄 너비를 똑같이 나눠 스크롤 없이 다 보인다.
- * [selected]는 제스처로 범위를 바꿨으면 null, [nearest]는 핀치 뒤 보이는 범위와 가장 가까운 기간(테두리)
+ * [selected]는 제스처로 범위를 바꿨으면 null, [nearest]는 핀치 뒤 보이는 범위와 가장 가까운 기간(테두리).
+ * 가로 모드에서는 숨긴다(기간은 [⟲]로 세로로 돌아가서 고른다, D-103)
  */
 @Composable
 fun PeriodChips(
@@ -114,6 +116,7 @@ fun PeriodChips(
     nearest: ChartPeriod?,
     onSelect: (ChartPeriod) -> Unit,
 ) {
+    if (isLandscape()) return
     val haptic = rememberTapHaptic()
     val label = stringResource(R.string.chart_periods_label)
     Row(
@@ -162,7 +165,8 @@ private const val SKELETON_GRID_LINES = 5
 private const val SKELETON_CHIPS = 6
 
 /**
- * 차트 탭 첫 조회 중 화면(RN `ChartSkeleton`). 차트 격자와 기간 칩 자리를 그리고 차트 자리 가운데에 스피너를 겹친다
+ * 차트 탭 첫 조회 중 화면(RN `ChartSkeleton`). 차트 격자와 기간 칩 자리를 그리고 차트 자리 가운데에 스피너를 겹친다.
+ * 가로 모드에서는 칩 자리를 그리지 않는다(D-103)
  */
 @Composable
 fun ChartSkeleton(modifier: Modifier = Modifier) {
@@ -184,14 +188,19 @@ fun ChartSkeleton(modifier: Modifier = Modifier) {
             }
             CenterSpinner()
         }
-        Row(
-            Modifier.fillMaxWidth().height(Size.touchTarget),
-            horizontalArrangement = Arrangement.spacedBy(Spacing.sm, Alignment.CenterHorizontally),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            repeat(SKELETON_CHIPS) {
-                Box(Modifier.size(40.dp, 24.dp).background(AppColors.surface, RoundedCornerShape(Spacing.xs)))
-            }
+        if (!isLandscape()) SkeletonChips()
+    }
+}
+
+@Composable
+private fun SkeletonChips() {
+    Row(
+        Modifier.fillMaxWidth().height(Size.touchTarget),
+        horizontalArrangement = Arrangement.spacedBy(Spacing.sm, Alignment.CenterHorizontally),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        repeat(SKELETON_CHIPS) {
+            Box(Modifier.size(40.dp, 24.dp).background(AppColors.surface, RoundedCornerShape(Spacing.xs)))
         }
     }
 }

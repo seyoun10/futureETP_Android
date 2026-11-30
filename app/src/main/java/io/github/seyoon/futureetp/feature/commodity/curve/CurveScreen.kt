@@ -55,6 +55,7 @@ import io.github.seyoon.futureetp.core.theme.Size
 import io.github.seyoon.futureetp.core.theme.Spacing
 import io.github.seyoon.futureetp.core.ui.AutoRefreshEffect
 import io.github.seyoon.futureetp.core.ui.QueryStateView
+import io.github.seyoon.futureetp.core.ui.isLandscape
 import io.github.seyoon.futureetp.core.util.formatContractMonth
 import io.github.seyoon.futureetp.core.util.formatPrice
 import java.time.LocalDate
@@ -103,12 +104,15 @@ private fun CurveView(
                 CurveChartView(data, movedTo, viewModel)
             }
         }
-        BaseDateControls(
-            data,
-            onPrev = data.prevBaseDate?.let { { viewModel.stepBack() } },
-            onNext = data.nextBaseDate?.let { { viewModel.stepForward() } },
-            onPick = { openBaseDatePicker(context, data, confirm, cancel, viewModel::pickBaseDate) },
-        )
+        // 가로 모드에서는 기준일 버튼 줄을 숨긴다(D-103)
+        if (!isLandscape()) {
+            BaseDateControls(
+                data,
+                onPrev = data.prevBaseDate?.let { { viewModel.stepBack() } },
+                onNext = data.nextBaseDate?.let { { viewModel.stepForward() } },
+                onPick = { openBaseDatePicker(context, data, confirm, cancel, viewModel::pickBaseDate) },
+            )
+        }
     }
 }
 

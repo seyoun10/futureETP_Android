@@ -44,7 +44,8 @@ import io.github.seyoon.futureetp.core.theme.Spacing
 
 /**
  * 모든 화면의 상단 줄: [←] 제목 (오른쪽 버튼)(RN `ScreenHeader`). 제목은 왼쪽 정렬이고 아래에 1px `barSeparator` 선.
- * [onBack]이 null이면 [←]가 없다(첫 화면). [titleAccessory]는 제목 바로 뒤(C의 🔔)
+ * [onBack]이 null이면 [←]가 없다(첫 화면). [titleAccessory]는 제목 바로 뒤(C의 🔔).
+ * [compact]면(가로 모드처럼 세로 공간이 좁을 때) 버튼 높이를 32dp로, 제목을 본문 크기로 줄인다(D-076)
  */
 @Composable
 fun ScreenHeader(
@@ -52,6 +53,7 @@ fun ScreenHeader(
     onBack: (() -> Unit)?,
     modifier: Modifier = Modifier,
     titleAccessory: (@Composable () -> Unit)? = null,
+    compact: Boolean = false,
     right: @Composable RowScope.() -> Unit = {},
 ) {
     Column(modifier.background(AppColors.background).windowInsetsPadding(WindowInsets.statusBars)) {
@@ -60,7 +62,12 @@ fun ScreenHeader(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             if (onBack != null) {
-                HeaderIconButton(R.drawable.ic_arrow_back, stringResource(R.string.common_back), onClick = onBack)
+                HeaderIconButton(
+                    R.drawable.ic_arrow_back,
+                    stringResource(R.string.common_back),
+                    compact = compact,
+                    onClick = onBack,
+                )
             } else {
                 Spacer(Modifier.width(Spacing.sm))
             }
@@ -73,7 +80,7 @@ fun ScreenHeader(
                     title,
                     modifier = Modifier.weight(1f, fill = false).semantics { heading() },
                     color = AppColors.text,
-                    fontSize = FontSize.title,
+                    fontSize = if (compact) FontSize.body else FontSize.title,
                     fontWeight = FontWeight.SemiBold,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
@@ -88,19 +95,20 @@ fun ScreenHeader(
 
 /**
  * title-bar 아이콘 버튼(RN `HeaderIconButton`). 누르면 선택 햅틱.
- * [badge]가 있으면 아이콘 오른쪽 위에 빨간 점을 그리고 그 문구를 접근성 설명으로 함께 읽는다
+ * [badge]가 있으면 아이콘 오른쪽 위에 빨간 점을 그리고 그 문구를 접근성 설명으로 함께 읽는다. [compact]면 높이를 32dp로 줄인다
  */
 @Composable
 fun HeaderIconButton(
     @DrawableRes icon: Int,
     label: String,
     badge: String? = null,
+    compact: Boolean = false,
     onClick: () -> Unit,
 ) {
     val haptic = rememberTapHaptic()
     Box(
         Modifier
-            .sizeIn(minWidth = Size.touchTarget, minHeight = Size.touchTarget)
+            .sizeIn(minWidth = Size.touchTarget, minHeight = if (compact) COMPACT_BUTTON_HEIGHT else Size.touchTarget)
             .clickable(role = Role.Button) {
                 haptic()
                 onClick()
@@ -126,6 +134,7 @@ fun HeaderIconButton(
 }
 
 const val HEADER_BADGE_TAG = "header-badge"
+private val COMPACT_BUTTON_HEIGHT = 32.dp
 private val BADGE_SIZE = 9.dp
 private val BADGE_BORDER = 1.5.dp
 private val BADGE_OFFSET_X = 3.dp
@@ -136,11 +145,13 @@ private val BADGE_OFFSET_Y = (-2).dp
 fun SettingsHeaderButton(
     alertOff: Boolean,
     onClick: () -> Unit,
+    compact: Boolean = false,
 ) {
     HeaderIconButton(
         R.drawable.ic_settings,
         stringResource(R.string.settings_title),
         badge = if (alertOff) stringResource(R.string.settings_alert_off_badge) else null,
+        compact = compact,
         onClick = onClick,
     )
 }

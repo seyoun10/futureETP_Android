@@ -1,18 +1,29 @@
 package io.github.seyoon.futureetp.feature.commodity
 
+import androidx.activity.compose.LocalActivity
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.windowInsetsBottomHeight
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -25,6 +36,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import io.github.seyoon.futureetp.R
 import io.github.seyoon.futureetp.core.api.model.CommodityCode
 import io.github.seyoon.futureetp.core.api.model.EtpList
 import io.github.seyoon.futureetp.core.api.model.Freshness
@@ -37,9 +49,13 @@ import io.github.seyoon.futureetp.core.theme.Spacing
 import io.github.seyoon.futureetp.core.ui.AlertBell
 import io.github.seyoon.futureetp.core.ui.AsOfFooter
 import io.github.seyoon.futureetp.core.ui.FreshnessFooter
+import io.github.seyoon.futureetp.core.ui.HeaderIconButton
 import io.github.seyoon.futureetp.core.ui.ScreenHeader
 import io.github.seyoon.futureetp.core.ui.SettingsHeaderButton
 import io.github.seyoon.futureetp.core.ui.TouchBlocker
+import io.github.seyoon.futureetp.core.ui.isLandscape
+import io.github.seyoon.futureetp.core.ui.lockLandscape
+import io.github.seyoon.futureetp.core.ui.lockPortrait
 import io.github.seyoon.futureetp.core.ui.nameRes
 import io.github.seyoon.futureetp.core.ui.rememberTapHaptic
 import io.github.seyoon.futureetp.feature.commodity.contracts.ContractChartTab
@@ -72,6 +88,7 @@ fun CommodityRoute(
     val curveVm = if (tab == CommodityTab.CURVE) curve() else null
     val etpsVm = if (tab == CommodityTab.ETPS) etps() else null
     val status = currentTabStatus(tab, disparity, contractsVm, curveVm, etpsVm)
+    val onRotate = rememberRotate(tab)
     CommodityScreen(
         viewModel.code,
         title,
@@ -79,8 +96,8 @@ fun CommodityRoute(
         { tab = it },
         status.footer,
         status.busy,
-        nav.onBack,
-        nav.onOpenSettings,
+        nav,
+        onRotate,
     ) {
         when (tab) {
             CommodityTab.DISPARITY -> DisparityChartTab(viewModel.code, disparity)
@@ -89,6 +106,22 @@ fun CommodityRoute(
             CommodityTab.ETPS -> etpsVm?.let { EtpListTab(it, nav.onOpenEtp) }
         }
     }
+}
+
+/**
+ * [⟲] 동작. ETP 탭이면 [⟲]가 없고 세로로 돌아간다. C를 떠나면(A·B·C-d-a) 세로로 돌아간다(D-076).
+ * 화면 회전으로 activity를 다시 만드는 중이면 그대로 둔다
+ */
+@Composable
+internal fun rememberRotate(tab: CommodityTab): (() -> Unit)? {
+    val activity = LocalActivity.current
+    val landscape = isLandscape()
+    LaunchedEffect(tab) { if (tab == CommodityTab.ETPS) activity?.lockPortrait() }
+    DisposableEffect(activity) {
+        onDispose { if (activity?.isChangingConfigurations == false) activity.lockPortrait() }
+    }
+    if (tab == CommodityTab.ETPS) return null
+    return { if (landscape) activity?.lockPortrait() else activity?.lockLandscape() }
 }
 
 /** C 화면에서 나가는 길: [←] A로, [⚙] B로, ETP 행 C-d-a로 */
@@ -148,9 +181,11 @@ private fun collectedStatus(query: StateFlow<QueryState<EtpList>>): TabStatus {
 }
 
 /**
- * C 원자재 화면 틀. title-bar `[←] 원자재명 (심볼) (🔔) [⚙]`(RN `CommodityTitleBar`), 탭 내용, 최하단 지금 탭의 기준 시각 줄.
- * 탭 바 아래에 지금 탭의 기준 시각 줄을 둔다. 차트가 이전 3년을 받는 동안([busy])은 title-bar·탭 바까지 모든 터치를 막는다(D-139).
- * [⟲]는 가로 모드와 함께 붙인다
+ * C 원자재 화면 틀. title-bar `[←] 원자재명 (심볼) (🔔) [⟲] [⚙]`(RN `CommodityTitleBar`), 탭 내용, 탭 바, 최하단 지금 탭의 기준 시각 줄.
+ * 차트가 이전 3년을 받는 동안([busy])은 title-bar·탭 바까지 모든 터치를 막는다(D-139).
+ * [⟲]([onRotate])는 C-a~C-c에서만 보이고 아이콘은 바뀔 방향의 휴대폰 회전 모양이다(D-076).
+ * 가로 모드(창 모양으로 정함)는 높이를 줄인 title-bar와 탭 내용만 남기고 탭 바·기준 시각 줄을 숨긴다(내비게이션 바 여백만, D-103).
+ * 좌우는 카메라 컷아웃·옆 내비게이션 바만큼 안쪽에 둔다(D-125)
  */
 @Composable
 fun CommodityScreen(
@@ -160,24 +195,40 @@ fun CommodityScreen(
     onSelectTab: (CommodityTab) -> Unit,
     footer: TabFooter,
     busy: Boolean,
-    onBack: () -> Unit,
-    onOpenSettings: () -> Unit,
+    nav: CommodityNav,
+    onRotate: (() -> Unit)?,
     content: @Composable () -> Unit,
 ) {
+    val landscape = isLandscape()
     Box(Modifier.fillMaxSize().background(AppColors.background)) {
-        Column(Modifier.fillMaxSize()) {
+        Column(
+            Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal)),
+        ) {
             ScreenHeader(
                 "${stringResource(code.nameRes)} (${code.name})",
-                onBack = onBack,
+                onBack = nav.onBack,
                 titleAccessory = if (title.isAlert) ({ AlertBell() }) else null,
+                compact = landscape,
             ) {
-                SettingsHeaderButton(title.alertOff, onOpenSettings)
+                onRotate?.let {
+                    HeaderIconButton(
+                        if (landscape) R.drawable.ic_phone_rotate_portrait else R.drawable.ic_phone_rotate_landscape,
+                        stringResource(R.string.commodity_rotate),
+                        compact = landscape,
+                        onClick = it,
+                    )
+                }
+                SettingsHeaderButton(title.alertOff, nav.onOpenSettings, compact = landscape)
             }
             Box(Modifier.weight(1f).fillMaxWidth()) { content() }
-            CommodityTabBar(tab, onSelectTab)
-            when (footer) {
-                is TabFooter.Chart -> FreshnessFooter(footer.freshness)
-                is TabFooter.Collected -> AsOfFooter(footer.asOf)
+            if (landscape) {
+                Spacer(Modifier.windowInsetsBottomHeight(WindowInsets.navigationBars))
+            } else {
+                CommodityTabBar(tab, onSelectTab)
+                when (footer) {
+                    is TabFooter.Chart -> FreshnessFooter(footer.freshness)
+                    is TabFooter.Collected -> AsOfFooter(footer.asOf)
+                }
             }
         }
         if (busy) TouchBlocker()
