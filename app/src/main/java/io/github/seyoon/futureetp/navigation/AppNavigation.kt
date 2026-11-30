@@ -29,6 +29,8 @@ import io.github.seyoon.futureetp.R
 import io.github.seyoon.futureetp.core.api.contractsChart
 import io.github.seyoon.futureetp.core.api.curve
 import io.github.seyoon.futureetp.core.api.disparityChart
+import io.github.seyoon.futureetp.core.api.etpDetail
+import io.github.seyoon.futureetp.core.api.etps
 import io.github.seyoon.futureetp.core.api.model.CommodityCode
 import io.github.seyoon.futureetp.core.api.settings
 import io.github.seyoon.futureetp.feature.accesskey.AccessKeyRoute
@@ -37,11 +39,15 @@ import io.github.seyoon.futureetp.feature.alertsettings.AlertSettingsRoute
 import io.github.seyoon.futureetp.feature.alertsettings.AlertSettingsViewModel
 import io.github.seyoon.futureetp.feature.calendar.CalendarRoute
 import io.github.seyoon.futureetp.feature.calendar.CalendarViewModel
+import io.github.seyoon.futureetp.feature.commodity.CommodityNav
 import io.github.seyoon.futureetp.feature.commodity.CommodityRoute
 import io.github.seyoon.futureetp.feature.commodity.CommodityViewModel
 import io.github.seyoon.futureetp.feature.commodity.contracts.ContractChartViewModel
 import io.github.seyoon.futureetp.feature.commodity.curve.CurveViewModel
 import io.github.seyoon.futureetp.feature.commodity.disparity.DisparityChartViewModel
+import io.github.seyoon.futureetp.feature.commodity.etp.EtpDetailRoute
+import io.github.seyoon.futureetp.feature.commodity.etp.EtpDetailViewModel
+import io.github.seyoon.futureetp.feature.commodity.etp.EtpListViewModel
 import io.github.seyoon.futureetp.feature.commoditylist.CommodityListRoute
 import io.github.seyoon.futureetp.feature.commoditylist.CommodityListViewModel
 import io.github.seyoon.futureetp.feature.datasources.DataSourcesScreen
@@ -117,10 +123,14 @@ private fun appEntries(
         CommodityEntry(
             container,
             key.code,
-            onBack = { while (backStack.size > 1) backStack.removeLastOrNull() },
-            onOpenSettings = { backStack.add(AppKey.Settings) },
+            CommodityNav(
+                onBack = { while (backStack.size > 1) backStack.removeLastOrNull() },
+                onOpenSettings = { backStack.add(AppKey.Settings) },
+                onOpenEtp = { backStack.add(AppKey.Etp(it)) },
+            ),
         )
     }
+    entry<AppKey.Etp> { key -> EtpDetailEntry(container, key.id, onBack = { backStack.removeLastOrNull() }) }
     entry<AppKey.Settings> {
         SettingsEntry(
             container,
@@ -179,8 +189,7 @@ private fun CommodityListEntry(
 private fun CommodityEntry(
     container: AppContainer,
     code: CommodityCode,
-    onBack: () -> Unit,
-    onOpenSettings: () -> Unit,
+    nav: CommodityNav,
 ) {
     val vm: CommodityViewModel =
         viewModel(
@@ -202,39 +211,95 @@ private fun CommodityEntry(
                     }
                 },
         )
-    // C-c는 탭을 처음 열 때 만든다. nav 항목에 묶여 탭을 오가도 기간·데이터를 기억한다
-    val contracts: @Composable () -> ContractChartViewModel = {
+    // C-c·C-b·C-d는 탭을 처음 열 때 만든다. nav 항목에 묶여 탭을 오가도 기간·기준일·필터와 데이터를 기억한다
+    CommodityRoute(
+        vm,
+        disparity,
+        contracts = { contractsViewModel(container, code) },
+        curve = { curveViewModel(container, code) },
+        etps = { etpListViewModel(container, code) },
+        nav = nav,
+    )
+}
+
+@Composable
+private fun contractsViewModel(
+    container: AppContainer,
+    code: CommodityCode,
+): ContractChartViewModel =
+    viewModel(
+        key = "${code.name}-contracts",
+        factory =
+            viewModelFactory {
+                initializer {
+                    ContractChartViewModel(
+                        fetch = { container.apiClient.contractsChart(code, it) },
+                        appReturns = container.appReturns,
+                        invalidations = container.credentials.keySaves,
+                    )
+                }
+            },
+    )
+
+@Composable
+private fun curveViewModel(
+    container: AppContainer,
+    code: CommodityCode,
+): CurveViewModel =
+    viewModel(
+        key = "${code.name}-curve",
+        factory =
+            viewModelFactory {
+                initializer {
+                    CurveViewModel(
+                        fetch = { container.apiClient.curve(code, it) },
+                        appReturns = container.appReturns,
+                        invalidations = container.credentials.keySaves,
+                    )
+                }
+            },
+    )
+
+/** 필터·정렬은 nav 항목이 살아 있는 동안만 둔다(D-017) */
+@Composable
+private fun etpListViewModel(
+    container: AppContainer,
+    code: CommodityCode,
+): EtpListViewModel =
+    viewModel(
+        key = "${code.name}-etps",
+        factory =
+            viewModelFactory {
+                initializer {
+                    EtpListViewModel(
+                        fetch = { container.apiClient.etps(code) },
+                        appReturns = container.appReturns,
+                        invalidations = container.credentials.keySaves,
+                    )
+                }
+            },
+    )
+
+@Composable
+private fun EtpDetailEntry(
+    container: AppContainer,
+    id: String,
+    onBack: () -> Unit,
+) {
+    val vm: EtpDetailViewModel =
         viewModel(
-            key = "${code.name}-contracts",
             factory =
                 viewModelFactory {
                     initializer {
-                        ContractChartViewModel(
-                            fetch = { container.apiClient.contractsChart(code, it) },
+                        EtpDetailViewModel(
+                            fetch = { container.apiClient.etpDetail(id) },
                             appReturns = container.appReturns,
                             invalidations = container.credentials.keySaves,
                         )
                     }
                 },
         )
-    }
-    // C-b도 탭을 처음 열 때 만든다. 기준일은 nav 항목이 살아 있는 동안 기억한다
-    val curve: @Composable () -> CurveViewModel = {
-        viewModel(
-            key = "${code.name}-curve",
-            factory =
-                viewModelFactory {
-                    initializer {
-                        CurveViewModel(
-                            fetch = { container.apiClient.curve(code, it) },
-                            appReturns = container.appReturns,
-                            invalidations = container.credentials.keySaves,
-                        )
-                    }
-                },
-        )
-    }
-    CommodityRoute(vm, disparity, contracts, curve, onBack, onOpenSettings)
+    EtpDetailRoute(vm, onBack)
 }
 
 @Composable

@@ -196,7 +196,6 @@
     <string name="commodity_tab_contracts">월물차트</string>
     <string name="commodity_tab_curve">월물커브</string>
     <string name="commodity_tab_etps">ETP</string>
-    <string name="commodity_tab_not_ready">이 탭은 아직 준비 중입니다.</string>
     <string name="contracts_provisional">(잠정)</string>
     <string name="contracts_roll_yield">롤 수익률</string>
     <string name="contracts_no_data">표시할 월물이 없습니다.</string>
@@ -210,4 +209,38 @@
     <string name="curve_reset">기준일을 최근 거래일로</string>
     <string name="curve_pick_title">기준일 선택</string>
     <string name="curve_moved">휴장일이라 %1$s(%2$s)로 옮겼습니다</string>
+    <!-- C-d ETP 목록·C-d-a 상세 -->
+    <string name="etp_detail_title">ETP 상세</string>
+    <string name="etp_market">시장</string>
+    <string name="etp_type">유형</string>
+    <string name="etp_leverage">배수</string>
+    <string name="etp_fx_hedge">환헤지</string>
+    <string name="etp_sort">정렬</string>
+    <string name="etp_all">전체</string>
+    <string name="etp_leverage_value">%1$sx</string>
+    <string name="etp_fx_hedged">환헤지</string>
+    <string name="etp_fx_unhedged">환노출</string>
+    <string name="etp_fx_na">해당 없음</string>
+    <string name="etp_sort_default">기본</string>
+    <string name="etp_sort_aum">순자산</string>
+    <string name="etp_sort_trading_value">거래대금</string>
+    <string name="etp_sort_value">%1$s %2$s</string>
+    <string name="etp_no_value">—</string>
+    <!-- 원화 금액 줄임 방식(eok 또는 si). 달러는 언어와 상관없이 si다 -->
+    <string name="etp_krw_scheme">eok</string>
+    <string name="etp_amount_krx">%1$s 원</string>
+    <string name="etp_amount_us">$%1$s</string>
+    <string name="etp_empty">이 원자재의 ETP가 없습니다.</string>
+    <string name="etp_no_match">조건에 맞는 상품이 없습니다.</string>
+    <string name="etp_commodity">원자재</string>
+    <string name="etp_issuer">운용사</string>
+    <string name="etp_underlying_index">기초지수</string>
+    <string name="etp_expense_ratio">총보수</string>
+    <string name="etp_expense_ratio_value">%1$s%%</string>
+    <string name="etp_listed_date">상장일</string>
+    <string name="etp_ticker">종목코드</string>
+    <string name="etp_series_code">%1$s 시리즈</string>
+    <string name="etp_maturity">만기 %1$s</string>
+    <string name="etp_open_issuer">운용사 페이지 열기 ↗</string>
+    <string name="etp_source_note">자동 수집 정보 · 원문 언어로 표시</string>
 </resources>

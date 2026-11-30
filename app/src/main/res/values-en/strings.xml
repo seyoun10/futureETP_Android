@@ -186,7 +186,6 @@
     <string name="commodity_tab_contracts">Contracts</string>
     <string name="commodity_tab_curve">Curve</string>
     <string name="commodity_tab_etps">ETP</string>
-    <string name="commodity_tab_not_ready">This tab is not ready yet.</string>
     <string name="contracts_provisional">(provisional)</string>
     <string name="contracts_roll_yield">Roll yield</string>
     <string name="contracts_no_data">No contracts to show.</string>
@@ -200,4 +199,38 @@
     <string name="curve_reset">Back to the latest base date</string>
     <string name="curve_pick_title">Select base date</string>
     <string name="curve_moved">Market closed, moved to %1$s (%2$s)</string>
+    <!-- C-d ETP list, C-d-a detail -->
+    <string name="etp_detail_title">ETP details</string>
+    <string name="etp_market">Market</string>
+    <string name="etp_type">Type</string>
+    <string name="etp_leverage">Leverage</string>
+    <string name="etp_fx_hedge">FX hedge</string>
+    <string name="etp_sort">Sort</string>
+    <string name="etp_all">All</string>
+    <string name="etp_leverage_value">%1$sx</string>
+    <string name="etp_fx_hedged">Hedged</string>
+    <string name="etp_fx_unhedged">Unhedged</string>
+    <string name="etp_fx_na">N/A</string>
+    <string name="etp_sort_default">Default</string>
+    <string name="etp_sort_aum">AUM</string>
+    <string name="etp_sort_trading_value">Volume</string>
+    <string name="etp_sort_value">%1$s %2$s</string>
+    <string name="etp_no_value">—</string>
+    <!-- KRW amount scheme (eok or si). USD is always si -->
+    <string name="etp_krw_scheme">si</string>
+    <string name="etp_amount_krx">₩%1$s</string>
+    <string name="etp_amount_us">$%1$s</string>
+    <string name="etp_empty">No ETPs for this commodity.</string>
+    <string name="etp_no_match">No products match the filters.</string>
+    <string name="etp_commodity">Commodity</string>
+    <string name="etp_issuer">Issuer</string>
+    <string name="etp_underlying_index">Index</string>
+    <string name="etp_expense_ratio">Expense ratio</string>
+    <string name="etp_expense_ratio_value">%1$s%%</string>
+    <string name="etp_listed_date">Listed</string>
+    <string name="etp_ticker">Ticker</string>
+    <string name="etp_series_code">Series %1$s</string>
+    <string name="etp_maturity">Matures %1$s</string>
+    <string name="etp_open_issuer">Open issuer page ↗</string>
+    <string name="etp_source_note">Collected automatically · shown in the original language</string>
 </resources>
