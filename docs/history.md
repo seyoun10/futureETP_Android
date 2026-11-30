@@ -52,6 +52,10 @@
 - [x] B-a 알림 설정 (D-007, D-026, D-081, D-124, AOS-018)
   - 결과(2026-11-27): `feature/alertsettings`(`AlertSettingsScreen`·`AlertSettingsViewModel`·`QuietTimeSection`·`QuietTimes`). B와 같은 `SettingsRepository`를 써서 바꾼 값이 B 알림 행에도 바로 보인다. 대상 원자재는 [없음|금|은|원유|천연가스](없음 = `alertCommodity` null), 적용 기준 요약(기준값·이평선·분포 기간, 레벨), 알림 거부 시간 스위치(켜면 23:00~07:00) + 시작·종료 버튼 → 30분 단위 48칸 시트(`ModalBottomSheet`, 반대쪽 시각은 고를 수 없음), 자정을 넘으면 `다음 날`. 권한이 꺼져 있으면 맨 위 배너 [허용]/[설정 열기](`core/push/rememberNotificationPermission`, `POST_NOTIFICATIONS`). 공용으로 옮긴 것: `SaveFailedLine`, `SegmentedControl(stacked)`, `formatRareLevel`(`core/util`), `HeaderIconButton(badge)`·`SettingsHeaderButton`(빨간 점, A·C에서 단다). 테스트는 `QuietTimesTest`·`AlertSettingsScreenTest`·`SettingsHeaderButtonTest`(Robolectric). 저장된 키가 없어 기기 확인은 못 했다
 
+## 5. 푸시
+- [x] FID 등록(`register`·`onRegistered`, v1 `fid`)으로 옮길지 원본에서 정하기(firebase-messaging 25.1+가 토큰 API를 deprecated로 둠, AOS-023)
+  - 결과(2026-11-30, 원본 D-146): 등록 토큰 유지. 형제 앱은 deprecated 경고만 억제하고 토큰 API를 쓴다(이미 그렇게 구현됨). expo-notifications가 firebase-messaging 25.1.2+를 쓰거나 FCM이 토큰 종료일을 발표하면 원본에서 다시 정한다(원본 `npm run deps:watch`가 앞의 것을 감시)
+
 ## 6. 기기 설치·운영
 - [x] prod release 서명(RN과 같은 키)과 개인 기기 설치 절차 `docs/ops.md` (AOS-024, 2026-11-30)
 - [x] RN 앱과 바꿔 설치할 때 할 일(지우고 설치, 접근 키·설정 다시 맞춤) 기록 (AOS-002, AOS-024)

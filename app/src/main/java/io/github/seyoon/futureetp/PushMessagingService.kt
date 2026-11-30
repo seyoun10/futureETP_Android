@@ -19,7 +19,7 @@ import io.github.seyoon.futureetp.core.push.PushChannel
 class PushMessagingService : FirebaseMessagingService() {
     private val container get() = (application as FutureEtpApplication).container
 
-    // firebase-messaging 25.1+는 FID 등록(onRegistered)을 권하지만 서버가 `token`으로 보내고 RN도 토큰을 쓴다(AOS-023)
+    // firebase-messaging 25.1+는 FID 등록(onRegistered)을 권하지만 서버가 `token`으로 보내고 RN도 토큰을 쓴다(D-146, AOS-023)
     @Suppress("OVERRIDE_DEPRECATION")
     override fun onNewToken(token: String) {
         container.onPushTokenChanged(token)

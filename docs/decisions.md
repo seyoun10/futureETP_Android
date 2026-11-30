@@ -264,7 +264,7 @@
   - `MainActivity`는 `singleTask`(RN과 같음)이고 `onCreate`(새로 만들 때만)·`onNewIntent`에서 `type` extra가 있으면 `notificationTarget`으로 `AppContainer.pushTaps`에 넣는다. `MainBackStack`이 받아 백스택을 A 또는 A → C로 바꾸고 비운다. 키가 거절돼 B-b에 있으면 키를 넣은 뒤 간다.
   - `PUT /v1/devices`가 401이면 Android 공통 처리대로 B-b로 간다. RN은 이 요청만 경고하고 넘어가지만, 같은 키로 다른 조회도 곧 401이라 결과는 같다.
 - 근거: 서버·RN과 같은 토큰을 써야 지금 서버로 알림이 온다. 조건부 플러그인이면 비밀 파일 없이 CI `check`가 돈다.
-- 영향: FID 전환이 원본에서 정해지면 `PushTokenSource`·`onRegistered`로 바꾼다.
+- 영향: 원본 D-146(2026-11-30)이 토큰 유지로 정했다. D-146의 조건이 차서 원본이 FID로 옮기면 `PushTokenSource`·`onRegistered`로 바꾼다.
 
 ## AOS-024: prod release는 RN과 같은 서명 키로, 설치·업데이트는 adb 재설치
 - 날짜: 2026-11-30
