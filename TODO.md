@@ -31,7 +31,7 @@
 - [ ] C-b 월물커브: `GET /v1/commodities/:code/curve?baseDate`, 기준일 OS 날짜 피커, 이전·다음 기준일, 변화율 라벨 배치, 롤 수익률 (D-090, D-091, D-114~D-123)
 - [ ] C-d ETP 목록(필터·정렬은 앱에서)·C-d-a 상세 (D-017)
 - [ ] B 설정·B-a 알림 설정: 낙관적 PATCH, rare-level 입력 검증, 알림 대상 없음 빨간 점 (D-081~D-083, D-124)
-  - B·데이터 출처·B-a는 끝(history). A·C title-bar [⚙] 빨간 점과 첫 화면 A도 끝. 남은 것: B·B-a 기기 확인(`secrets.properties`의 `DEV_API_TOKEN`으로 dev 서버에 붙음)
+  - B·데이터 출처·B-a는 끝(history). A·C title-bar [⚙] 빨간 점과 첫 화면 A도 끝. 기기에서 B·B-a 조회와 저장(PATCH)도 확인했다
 - [ ] 화면별 세부 동작은 `../futureETP_ReactNative/docs/wireframes/screens.md`와 하나씩 대조
 
 ## 5. 푸시
