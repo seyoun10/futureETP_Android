@@ -35,6 +35,7 @@ Kotlin/Jetpack Compose로 만드는 futureETP 앱(Android). 기능·화면·동�
 - `docs/tech-stack.md`: 스택 후보와 확정 결과(버전·출처 날짜)
 - `docs/architecture.md`: 디렉터리 구조, 레이어, RN 구조 대응, D-번호 적용표
 - `docs/decisions.md`: 이 저장소 결정 AOS-xxx. D-xxx(공통)와 번호가 겹치지 않는다
+- `docs/ops.md`: prod 기기 설치·업데이트·RN 앱과 바꿔 설치
 
 ## Domain Context
 
@@ -86,6 +87,6 @@ Kotlin/Jetpack Compose로 만드는 futureETP 앱(Android). 기능·화면·동�
 - `./gradlew testDevDebugUnitTest`: 단위 테스트. 단일: `--tests "*.SettingsViewModelTest"`
 - `./gradlew lintDevDebug` / `ktlintCheck` / `detekt`: 검사 하나씩. 포맷 자동 수정은 `./gradlew ktlintFormat`
 - 계약이 바뀌면: `scripts/sync-contract.sh`(원본 계약 복사) → 모델(`core/api/model`) 수정 → dev 서버를 띄우고 `scripts/capture-fixtures.sh [이름 ...]`(응답 예시 저장). `ContractTest`가 복사본과 원본이 다르면 실패한다 (AOS-012)
-- `./gradlew assembleProdRelease`: prod release(서명은 6단계에서 정한다, 지금은 unsigned)
+- `./gradlew assembleProdRelease`: prod release(RN과 같은 서명 키 `~/.config/futureetp/android-release.properties`, 없으면 멈춤). 기기 설치·업데이트·RN 앱과 바꿔 설치는 `docs/ops.md` (AOS-024)
 - 버전은 `gradle/libs.versions.toml`에만 둔다. compileSdk 37.2(SDK Platform `android-37.2` 필요), Robolectric은 SDK 35로 돈다(`app/src/test/resources/robolectric.properties`, AOS-009)
 - dev 서버 실행은 `../futureETP_ReactNative`에서 `npm run dev -w apps/server`(포트 3000). 에뮬레이터는 `http://10.0.2.2:3000`(dev 변형 기본값, `secrets.properties`의 `DEV_API_BASE_URL`로 바꿈)

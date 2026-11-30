@@ -18,6 +18,21 @@ val secrets =
         if (file.exists()) file.inputStream().use(::load)
     }
 
+// release 서명은 RN과 같은 키를 저장소 밖에서 읽는다(D-039, D-135, AOS-024). 경로는 gradle 속성 futureetp.signingProperties로 바꾼다.
+// 파일이 없으면 release 작업을 멈춘다. 서명 없는 APK는 설치되지 않고, 다른 키로 깔면 나중에 지우고 다시 깔아야 해서 접근 키가 사라진다
+val releaseSigningFile =
+    file(
+        providers.gradleProperty("futureetp.signingProperties").orNull
+            ?: "${System.getProperty("user.home")}/.config/futureetp/android-release.properties",
+    )
+val releaseSigning =
+    Properties().apply {
+        if (releaseSigningFile.exists()) releaseSigningFile.inputStream().use(::load)
+    }
+if (!releaseSigningFile.exists() && gradle.startParameter.taskNames.any { it.contains("release", ignoreCase = true) }) {
+    throw GradleException("release signing file not found: $releaseSigningFile")
+}
+
 fun String.quoted() = "\"" + replace("\\", "\\\\").replace("\"", "\\\"") + "\""
 
 // versionCode는 커밋 수(RN app.config.ts와 같은 방식). git이 없으면 1
@@ -67,8 +82,20 @@ android {
         }
     }
 
+    signingConfigs {
+        if (releaseSigningFile.exists()) {
+            create("release") {
+                storeFile = file(releaseSigning.getProperty("storeFile"))
+                storePassword = releaseSigning.getProperty("storePassword")
+                keyAlias = releaseSigning.getProperty("keyAlias")
+                keyPassword = releaseSigning.getProperty("keyPassword")
+            }
+        }
+    }
+
     buildTypes {
         release {
+            signingConfig = signingConfigs.findByName("release")
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")

@@ -265,3 +265,17 @@
   - `PUT /v1/devices`가 401이면 Android 공통 처리대로 B-b로 간다. RN은 이 요청만 경고하고 넘어가지만, 같은 키로 다른 조회도 곧 401이라 결과는 같다.
 - 근거: 서버·RN과 같은 토큰을 써야 지금 서버로 알림이 온다. 조건부 플러그인이면 비밀 파일 없이 CI `check`가 돈다.
 - 영향: FID 전환이 원본에서 정해지면 `PushTokenSource`·`onRegistered`로 바꾼다.
+
+## AOS-024: prod release는 RN과 같은 서명 키로, 설치·업데이트는 adb 재설치
+- 날짜: 2026-11-30
+- 상태: 확정 (사용자 선택)
+- 맥락: 6단계. prod release APK가 서명 없이 만들어져 기기에 설치할 수 없었다. RN은 `~/.config/futureetp/android-release.jks`로 서명하고(D-039) 그 키를 암호화 이미지로 백업한다(D-135). RN은 Firebase App Distribution으로 설치하고 JS는 EAS Update로 받는다. 이 앱은 OTA가 없다.
+- 선택지: 서명 (a) RN 키 그대로 (b) Android 전용 새 키 / 설치 (가) adb 직접 설치 (나) Firebase App Distribution
+- 결정: (a), (가)
+  - `app/build.gradle.kts`가 `~/.config/futureetp/android-release.properties`(gradle 속성 `futureetp.signingProperties`로 바꿈)를 읽어 release 서명을 만든다. 파일이 없으면 이름에 `release`가 들어간 작업을 시작 전에 멈추고, `check`·dev debug 빌드는 그대로 돈다(CI에는 키가 없다).
+  - 설치·업데이트는 main 최신에서 `assembleProdRelease` → `adb install -r`. OTA는 두지 않는다. `versionCode`는 지금처럼 이 저장소 커밋 수다.
+  - RN 앱과 바꿀 때는 어느 방향이든 지우고 설치한다. 절차는 `docs/ops.md`.
+- 근거
+  - (a)는 이미 백업된 키 하나만 관리하면 된다. (b)는 백업을 다시 만들어야 하고 전환이 쉬워지지도 않는다. 두 앱은 접근 키를 다른 저장소에 두고 `versionCode`도 RN(커밋 수 574)이 이 저장소(49)보다 커서, 같은 키여도 RN → Android는 다운그레이드로 거부되고 Android → RN은 깔려도 접근 키를 읽지 못한다.
+  - (가)는 설치할 도구·스크립트가 없고 본인 기기 하나라 케이블·무선 디버깅으로 충분하다. (나)는 업로드 스크립트와 Firebase 테스터 설정을 이 저장소에 더해야 한다.
+- 영향: `app/build.gradle.kts`, `docs/ops.md`(새로 만듦), `AGENTS.md` Commands. 서명 키를 잃으면 RN·Android 둘 다 지우고 설치해야 한다. release 빌드(R8 축소)는 에뮬레이터에서 실행해 B-b까지 확인했고, 접근 키를 넣은 조회는 실기기 설치 때 확인한다.
