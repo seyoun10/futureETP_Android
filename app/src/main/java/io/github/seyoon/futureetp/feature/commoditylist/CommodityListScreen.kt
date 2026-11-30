@@ -48,6 +48,7 @@ import io.github.seyoon.futureetp.core.theme.UpDownPalette
 import io.github.seyoon.futureetp.core.theme.changePairColor
 import io.github.seyoon.futureetp.core.ui.AlertBell
 import io.github.seyoon.futureetp.core.ui.AutoRefreshEffect
+import io.github.seyoon.futureetp.core.ui.CalendarHeaderButton
 import io.github.seyoon.futureetp.core.ui.FreshnessFooter
 import io.github.seyoon.futureetp.core.ui.QueryStateView
 import io.github.seyoon.futureetp.core.ui.ScreenHeader
@@ -86,6 +87,7 @@ class CommodityListActions(
     val onDismissRefreshFailed: () -> Unit,
     val onOpenCommodity: (CommodityCode) -> Unit,
     val onOpenSettings: () -> Unit,
+    val onOpenCalendar: () -> Unit,
 )
 
 @Composable
@@ -93,6 +95,7 @@ fun CommodityListRoute(
     viewModel: CommodityListViewModel,
     onOpenCommodity: (CommodityCode) -> Unit,
     onOpenSettings: () -> Unit,
+    onOpenCalendar: () -> Unit,
 ) {
     val list by viewModel.state.collectAsStateWithLifecycle()
     val alertOff by viewModel.alertOff.collectAsStateWithLifecycle()
@@ -107,6 +110,7 @@ fun CommodityListRoute(
             onDismissRefreshFailed = viewModel::dismissRefreshFailed,
             onOpenCommodity = onOpenCommodity,
             onOpenSettings = onOpenSettings,
+            onOpenCalendar = onOpenCalendar,
         ),
     )
 }
@@ -120,6 +124,7 @@ fun CommodityListScreen(
     Box(Modifier.fillMaxSize().background(AppColors.background)) {
         Column(Modifier.fillMaxSize()) {
             ScreenHeader(APP_TITLE, onBack = null) {
+                CalendarHeaderButton(actions.onOpenCalendar)
                 SettingsHeaderButton(state.alertOff, actions.onOpenSettings)
             }
             Box(Modifier.weight(1f)) {

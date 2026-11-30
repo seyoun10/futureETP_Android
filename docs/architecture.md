@@ -11,15 +11,16 @@ app/src/main/java/io/github/seyoon/futureetp/
 ├─ navigation/                   Navigation 3 NavDisplay(`AppNavigation`), 백스택 키 `AppKey`(AOS-004)
 ├─ feature/
 │  ├─ commoditylist/             A
+│  ├─ calendar/                  A-a 휴장 달력(일정의 기기 로컬 변환 `LocalSchedule`, 달 칸 `MonthGrid`)
 │  ├─ settings/ alertsettings/ accesskey/ datasources/   B, B-a, B-b, B > 데이터 출처
 │  └─ commodity/                 C: disparitychart(C-a)·contractchart(C-c)·curve(C-b)·etp(C-d, C-d-a)
 ├─ core/
 │  ├─ api/                       HTTP 클라이언트(`ApiClient`), AppError, 엔드포인트(`Endpoints.kt`)
 │  │  └─ model/                  계약 `schemas/*.json`과 맞춘 @Serializable 응답·요청·query 모델(AOS-012)
 │  ├─ query/                     조회 상태 `Query`(자동 새로고침·앱 복귀·새 키 재조회, AOS-016)
-│  ├─ data/                      repository(화면 사이 조회 캐시·무한 조회), 서버 설정 `SettingsRepository`(낙관적 PATCH, AOS-017), A 목록 `CommodityListRepository`
+│  ├─ data/                      repository(화면 사이 조회 캐시·무한 조회), 서버 설정 `SettingsRepository`(낙관적 PATCH, AOS-017), A 목록 `CommodityListRepository`, A-a `CalendarRepository`(범위별 조회, AOS-020)
 │  ├─ chart/                     Canvas 차트·뷰포트
-│  ├─ ui/                        공용 Composable(ScreenHeader·HeaderIconButton·SettingsHeaderButton(알림 꺼짐 점)·AlertBell, SectionHeader·SegmentedControl·SaveFailedLine, FreshnessFooter, QueryStateView), 선택·새로고침 햅틱, 원자재 이름
+│  ├─ ui/                        공용 Composable(ScreenHeader·HeaderIconButton·SettingsHeaderButton(알림 꺼짐 점)·CalendarHeaderButton·AlertBell, SectionHeader·SegmentedControl·SaveFailedLine, FreshnessFooter, QueryStateView), 선택·새로고침 햅틱, 원자재 이름
 │  ├─ storage/                   보안 저장소(datastore-tink): 접근 키·installation ID, 요청 헤더 값 `StoredCredentials`(AOS-007)
 │  ├─ settings/                  기기 UI 설정(Preferences DataStore): 등락 색 `DisplaySettingsStore`(AOS-014), 앱 안 언어 `AppLocale`(per-app language, AOS-015)
 │  ├─ theme/                     테마 토큰(다크 전용, `Tokens.kt`), 등락 색 `UpDownPalette.kt`, `FutureEtpTheme`
@@ -70,7 +71,7 @@ docs/                            tech-stack, architecture, decisions
 
 공통 결정은 `../futureETP_ReactNative/docs/decisions.md`. 이 앱에 어떻게 적용하는지만 나눈다.
 
-- 그대로 적용: 제품·화면·API·UX 결정. 예) D-001~D-026(제품), D-036·D-042·D-044·D-048·D-072(API·에러·접근 키·자동 새로고침), D-075~D-086, D-090~D-093, D-102~D-125, D-137~D-139(화면 동작)
+- 그대로 적용: 제품·화면·API·UX 결정. 예) D-001~D-026(제품), D-036·D-042·D-044·D-048·D-072(API·에러·접근 키·자동 새로고침), D-075~D-086, D-090~D-093, D-102~D-125, D-137~D-139·D-143·D-144(화면 동작)
 - 플랫폼 수단으로 바꿔 적용: D-030(상태·패칭), D-031(스타일·테마), D-033(i18n), D-041(레이어), D-043·D-052(변형), D-073(표시 설정 저장), D-087(차트 부품), D-128(deprecated API 금지 → 이 언어의 deprecated 경고를 오류로)
 - 적용 안 함(RN·Expo 전용): D-027·D-029·D-032·D-050(Expo·Router·Victory·스캐폴딩), D-039의 EAS Update, D-054·D-140(jest-expo·Jest 캐시)
 - 판단이 애매하면 해당 D 항목을 읽고 `decisions.md`에 AOS-xxx로 적용 방식을 적는다.

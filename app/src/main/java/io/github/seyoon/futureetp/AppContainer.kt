@@ -3,10 +3,12 @@ package io.github.seyoon.futureetp
 import android.content.Context
 import androidx.lifecycle.ProcessLifecycleOwner
 import io.github.seyoon.futureetp.core.api.ApiClient
+import io.github.seyoon.futureetp.core.api.calendar
 import io.github.seyoon.futureetp.core.api.commodities
 import io.github.seyoon.futureetp.core.api.createHttpClient
 import io.github.seyoon.futureetp.core.api.patchSettings
 import io.github.seyoon.futureetp.core.api.settings
+import io.github.seyoon.futureetp.core.data.CalendarRepository
 import io.github.seyoon.futureetp.core.data.CommodityListRepository
 import io.github.seyoon.futureetp.core.data.SettingsRepository
 import io.github.seyoon.futureetp.core.query.appReturns
@@ -85,6 +87,16 @@ class AppContainer(
             fetch = { apiClient.commodities() },
             appReturns = appReturns,
             invalidations = merge(credentials.keySaves, alertCommodityChanges),
+        )
+    }
+
+    /** A-a 휴장 달력. 범위 하나를 기억하고 화면에 들어올 때 조회한다(AOS-020) */
+    val calendarRepository: CalendarRepository by lazy {
+        CalendarRepository(
+            scope = appScope,
+            fetch = { apiClient.calendar(it) },
+            appReturns = appReturns,
+            invalidations = credentials.keySaves,
         )
     }
 }

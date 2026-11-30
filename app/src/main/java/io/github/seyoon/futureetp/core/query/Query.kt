@@ -131,7 +131,8 @@ class Query<T>(
         }
     }
 
-    private fun refetchIfStale() {
+    /** [staleTimeMs]가 지났거나 아직 값이 없을 때만 다시 조회한다(앱 복귀, 화면 재진입) */
+    fun refetchIfStale() {
         val s = _state.value
         val data = s.data
         if (data == null || now() - s.dataUpdatedAt >= staleTimeMs(data)) refetch(cancelRunning = false)

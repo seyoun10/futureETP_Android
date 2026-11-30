@@ -204,3 +204,12 @@
   - 터치 차단은 헤더까지 덮는 투명 `Box`가 포인터 이벤트를 모두 소비한다.
 - 근거: Material3 기본 부품이 RN `RefreshControl`과 같은 동작(당김 임계점, 진행 중 유지)을 준다. Snackbar는 RN의 [확인] 모달과 다르다.
 - 영향: C-a 이전 3년 받기의 시간 초과·실패 안내(D-139)도 같은 `AlertDialog` 문구 틀을 쓴다. 두 곳이 되면 공용(`core/ui`)으로 옮긴다.
+
+## AOS-020: 휴장 달력 조회는 범위 하나를 기억하는 repository, 화면 재진입 때 stale 확인
+- 날짜: 2026-11-30
+- 상태: 확정
+- 맥락: A-a(D-143)는 `GET /v1/calendar?from&to`를 이번 달~다다음 달(앞뒤 하루 넓힘, D-144)로 부른다. RN은 queryKey `calendar(from, to)`에 staleTime(missing 없으면 12시간, 있으면 5분)을 두고 화면 마운트·앱 복귀 때 stale이면 다시 받는다. Android `Query`는 만들 때 조회하고 앱 복귀 때만 stale을 확인했다.
+- 선택지: (a) 앱 범위 `CalendarRepository`가 마지막 범위의 `Query` 하나를 들고, 같은 범위로 들어오면 `Query.refetchIfStale()`, 다른 범위(달이 바뀜)면 옛 조회의 자식 scope를 끊고 새로 만든다 (b) 범위별 Map 캐시 (c) ViewModel마다 새 조회
+- 결정: (a). `Query.refetchIfStale`를 public으로 열어 화면 재진입에도 쓴다.
+- 근거: 범위는 달이 바뀔 때만 달라져 옛 범위를 다시 볼 일이 없다. (c)는 12시간 캐시를 지키지 못한다.
+- 영향: C-a·C-c처럼 키가 있는 조회(원자재·기간별)는 Map 캐시가 필요할 수 있어 그때 다시 정한다.

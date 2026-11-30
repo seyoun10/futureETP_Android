@@ -17,6 +17,10 @@ sealed interface AppKey : NavKey {
         val code: CommodityCode,
     ) : AppKey
 
+    /** A-a 휴장 달력 */
+    @Serializable
+    data object Calendar : AppKey
+
     /** B 설정 */
     @Serializable
     data object Settings : AppKey

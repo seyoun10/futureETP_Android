@@ -26,6 +26,7 @@ class CommodityListScreenTest {
     private val opened = mutableListOf<CommodityCode>()
     private var dismissed = 0
     private var settingsOpened = 0
+    private var calendarOpened = 0
 
     private fun show(
         alertOff: Boolean = false,
@@ -41,6 +42,7 @@ class CommodityListScreenTest {
                     onDismissRefreshFailed = { dismissed++ },
                     onOpenCommodity = { opened += it },
                     onOpenSettings = { settingsOpened++ },
+                    onOpenCalendar = { calendarOpened++ },
                 ),
             )
         }
@@ -70,6 +72,13 @@ class CommodityListScreenTest {
         show()
         compose.onNodeWithContentDescription("알림 대상", useUnmergedTree = true).assertExists()
         compose.onAllNodesWithTag(HEADER_BADGE_TAG, useUnmergedTree = true).assertCountEquals(0)
+    }
+
+    @Test
+    fun calendarButtonOpensCalendar() {
+        show()
+        compose.onNodeWithContentDescription("휴장 달력").performClick()
+        assertEquals(1, calendarOpened)
     }
 
     @Test
