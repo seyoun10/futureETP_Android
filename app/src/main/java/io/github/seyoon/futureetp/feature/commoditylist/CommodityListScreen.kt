@@ -25,7 +25,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -53,6 +52,7 @@ import io.github.seyoon.futureetp.core.ui.FreshnessFooter
 import io.github.seyoon.futureetp.core.ui.QueryStateView
 import io.github.seyoon.futureetp.core.ui.ScreenHeader
 import io.github.seyoon.futureetp.core.ui.SettingsHeaderButton
+import io.github.seyoon.futureetp.core.ui.TouchBlocker
 import io.github.seyoon.futureetp.core.ui.nameRes
 import io.github.seyoon.futureetp.core.ui.rememberRefreshHaptic
 import io.github.seyoon.futureetp.core.ui.rememberTapHaptic
@@ -181,16 +181,7 @@ private fun CommodityList(
 /** 새로고침이 끝날 때까지 다른 터치를 막는다. 투명이라 목록 위 인디케이터는 보인다(D-138) */
 @Composable
 private fun RefreshTouchBlocker() {
-    Box(
-        Modifier
-            .fillMaxSize()
-            .testTag(REFRESH_BLOCKER_TAG)
-            .pointerInput(Unit) {
-                awaitPointerEventScope {
-                    while (true) awaitPointerEvent().changes.forEach { it.consume() }
-                }
-            },
-    )
+    TouchBlocker(Modifier.testTag(REFRESH_BLOCKER_TAG))
 }
 
 /** 공통 실패 안내(RN `showFailedAlert`). [확인]은 닫기만 하고, 다시 하려면 다시 당긴다 */

@@ -56,7 +56,7 @@ private fun TestScope.query(
     scope = scope,
     fetch = { fetch() },
     nextUpdateAt = { it.nextUpdateAt },
-    staleTimeMs = { staleTimeMs },
+    isStale = { _, updatedAt -> testScheduler.currentTime - updatedAt >= staleTimeMs },
     appReturns = appReturns,
     invalidations = invalidations,
     now = { testScheduler.currentTime },

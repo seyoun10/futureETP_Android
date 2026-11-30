@@ -1,6 +1,6 @@
 # Tech Stack
 
-> Kotlin/Jetpack Compose 앱의 스택. TODO 1단계에서 확정했다(차트만 4단계 스파이크로).
+> Kotlin/Jetpack Compose 앱의 스택. TODO 1단계에서 확정했다(차트는 4단계 스파이크로, AOS-021).
 > 결정 근거는 `decisions.md`(AOS-xxx)에 적고 여기에는 결과만 적는다. 버전은 확정할 때 웹 검색으로 최신 안정판을 확인하고 출처 날짜를 함께 적는다.
 > 서버·DB·배치는 `../futureETP_ReactNative/docs/tech-stack.md`(공용).
 
@@ -14,7 +14,7 @@
 | 내비게이션 | Navigation 3 | navigation3 1.2.2 | 백스택 = 키 리스트(AOS-004) |
 | DI | 수동 DI(`AppContainer`) | — | ViewModel은 `viewModelFactory`(AOS-005) |
 | HTTP / JSON | Ktor Client(OkHttp 엔진) + kotlinx.serialization | Ktor 3.6.2 · serialization 1.13.0 | `HttpTimeout` 15초·`HttpRequestRetry`, 디코딩 실패 → `SCHEMA_MISMATCH`(AOS-006) |
-| 차트 | Compose `Canvas` 직접 구현(후보), Vico 검토 | — | 4단계 C-a 스파이크로 정한다 |
+| 차트 | Compose `Canvas` 직접 구현(`core/chart`) | — | 봉 순번 창 + 그리기마다 log y 맞춤, 봉은 `drawLines`로 묶어 그림(AOS-021) |
 | 보안 저장소 | androidx `datastore-tink` + Tink(Android Keystore 마스터 키) | datastore 1.3.0 · Tink 1.24.0 | 접근 키(D-044)·installation ID(AOS-007). `EncryptedSharedPreferences`는 deprecated라 쓰지 않는다 |
 | 기기 설정 저장 | DataStore(Preferences) `datastore-preferences` | datastore 1.3.0 | 등락 색(D-073, AOS-014). 언어는 per-app language(AOS-011, AOS-015) |
 | i18n | `res/values`(ko 기본)·`values-en` + `AppCompatDelegate.setApplicationLocales` | appcompat 1.8.0(2026-08-12) | RN `fallbackLng: 'ko'`와 같게(AOS-011). 첫 실행 때 기기 언어로 ko/en 저장(AOS-015) |

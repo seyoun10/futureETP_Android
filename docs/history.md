@@ -13,6 +13,7 @@
 
 ## 1. 스택 확정
 - [x] `docs/tech-stack.md`의 후보를 하나씩 정한다(2026-11-27, AOS-003~AOS-011). 버전은 Maven 메타데이터로 확인
+- [x] 차트 방식: Compose `Canvas` 직접 구현(2026-11-30, C-a 스파이크, AOS-021)
 
 ## 2. 스캐폴딩
 - [x] 프로젝트 생성, 앱 ID `io.github.seyoon.futureetp`·dev `.dev` 두 변형, 앱 이름·아이콘(RN `apps/mobile/assets` 재사용)
@@ -45,6 +46,7 @@
 - [x] 2단계 임시 화면 `feature/devhealth`·`dev_health_*` 문구 지우기(B 화면과 함께, 2026-11-27)
 
 ## 4. 화면 수직 슬라이스
+- [x] C-a 차트 스파이크: 봉 756·3,988개 + 이평선·rare-level 선 10개, 핀치·드래그·십자선, 이전 3년 이어 받기 범위 유지, 에뮬레이터 56~60fps (D-056, D-087, D-104, D-106, AOS-021)
 - [x] B 설정·데이터 출처 (D-081~D-083, D-141, AOS-017)
   - 결과(2026-11-27): `feature/settings`(`SettingsScreen`·`SettingsViewModel`·`RareLevelsInput`·`RareLevels`)와 `feature/datasources`. 서버 설정은 앱 범위 `core/data/SettingsRepository`(RN `useSettings`·`useUpdateSettings`): 아직 끝나지 않은 PATCH를 보낸 순서대로 얹어 보이고, PATCH는 하나씩 보낸다. 실패하면 그 변경만 빠지고 저장 실패 줄을 보이며 서버 값을 다시 조회한다. 알림 대상 변경 뒤 A 목록 갱신은 훅(`onAlertCommodityChanged`)만 두었다. rare-level은 소수 첫째 자리로 반올림한 값으로 중복을 보고, 숫자 키패드 완료 키(또는 키패드가 닫힘)에서 검증·정렬·저장한다. 키패드가 올라오면 칸과 안내 줄을 끌어올리고, 맨 아래 줄 `AOS dev: 1.0.0 (빌드 N)`은 키패드가 덮는다. [초기화]는 확인 뒤 언어·등락 색(기기 기준)과 이격도차트 기본값을 되돌린다. 공용 `ScreenHeader`·`HeaderIconButton`·`SectionHeader`·`SegmentedControl`·`rememberTapHaptic`·원자재 이름(`core/ui`). A가 아직 없어 B가 임시 첫 화면이고, 알림 행은 B-a가 생길 때 연결한다. 테스트는 `RareLevelsTest`·`SettingsRepositoryTest`·`SettingsScreenTest`(Robolectric). 이 에뮬레이터에 저장된 키가 없어 기기 확인은 못 했다
 - [x] B-a 알림 설정 (D-007, D-026, D-081, D-124, AOS-018)

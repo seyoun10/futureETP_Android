@@ -4,4 +4,14 @@
     <style name="Theme.FutureEtp" parent="Theme.AppCompat.NoActionBar">
         <item name="android:windowBackground">@android:color/black</item>
     </style>
+
+    <!-- C-b 기준일 선택: 년·월·일 spinner OS 날짜 다이얼로그(D-091). 다크 다이얼로그에 흰 버튼 글자 -->
+    <style name="Theme.FutureEtp.DatePickerDialog" parent="android:Theme.Material.Dialog">
+        <item name="android:datePickerStyle">@style/Widget.FutureEtp.SpinnerDatePicker</item>
+        <item name="android:colorAccent">@android:color/white</item>
+    </style>
+
+    <style name="Widget.FutureEtp.SpinnerDatePicker" parent="android:Widget.Material.DatePicker">
+        <item name="android:datePickerMode">spinner</item>
+    </style>
 </resources>

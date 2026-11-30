@@ -17,6 +17,12 @@ sealed interface AppKey : NavKey {
         val code: CommodityCode,
     ) : AppKey
 
+    /** C-d-a ETP 상세(탭 밖 스택, D-047) */
+    @Serializable
+    data class Etp(
+        val id: String,
+    ) : AppKey
+
     /** A-a 휴장 달력 */
     @Serializable
     data object Calendar : AppKey

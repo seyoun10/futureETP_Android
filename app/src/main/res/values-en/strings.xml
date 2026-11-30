@@ -149,4 +149,89 @@
     <string name="calendar_none">No holidays or shortened sessions</string>
     <string name="calendar_missing" tools:ignore="PluralsCandidate">%1$s %2$d holidays are not available yet</string>
     <string name="calendar_cell_date">%1$s %2$d</string>
+
+    <!-- C charts (C-a, C-c) -->
+    <string-array name="chart_months">
+        <item>Jan</item><item>Feb</item><item>Mar</item><item>Apr</item><item>May</item><item>Jun</item>
+        <item>Jul</item><item>Aug</item><item>Sep</item><item>Oct</item><item>Nov</item><item>Dec</item>
+    </string-array>
+    <string name="chart_high_tag">High %1$s (%2$s, %3$s)</string>
+    <string name="chart_low_tag">Low %1$s (%2$s, %3$s)</string>
+    <string name="chart_periods_label">Period</string>
+    <string name="chart_reset_view">Back to the latest selected period</string>
+    <string name="chart_older_failed_title">Couldn\'t load older data</string>
+    <string name="chart_older_failed_message">Drag the chart again in a moment.</string>
+
+    <!-- C-a disparity chart -->
+    <string name="disparity_basis_fallback">%1$s*</string>
+    <string name="disparity_basis_in_roll">%1$s (rolling)</string>
+    <string name="disparity_open">O</string>
+    <string name="disparity_high">H</string>
+    <string name="disparity_low">L</string>
+    <string name="disparity_close">C</string>
+    <string name="disparity_disparity">Disparity %1$s</string>
+    <string name="disparity_tail_up">top %1$s%%</string>
+    <string name="disparity_tail_down">bottom %1$s%%</string>
+    <string name="disparity_from_low">LC %1$s</string>
+    <string name="disparity_from_high">HC %1$s</string>
+    <string name="disparity_prev_change">Chg</string>
+    <string name="disparity_label">Disparity</string>
+    <string name="disparity_ma">MA%1$d</string>
+    <string name="disparity_no_data">No bars to show.</string>
+    <string name="disparity_hint_front">Front month: actual prices of the most traded contract. Prices jump on the day the contract changes.</string>
+    <string name="disparity_hint_adjusted">%1$s: adjusted prices chaining the returns of rolling contracts by the rule. They differ from actual contract prices.</string>
+    <string name="disparity_hint_fallback">This commodity has no %1$s product, so the front month is shown instead.</string>
+    <string name="disparity_hint_same_as_kr">For gold and silver, US style is the same as Korean style.</string>
+    <string name="commodity_tab_disparity">Disparity</string>
+    <string name="commodity_tab_contracts">Contracts</string>
+    <string name="commodity_tab_curve">Curve</string>
+    <string name="commodity_tab_etps">ETP</string>
+    <string name="commodity_rotate">Rotate screen</string>
+    <string name="contracts_provisional">(provisional)</string>
+    <string name="contracts_roll_yield">Roll yield</string>
+    <string name="contracts_no_data">No contracts to show.</string>
+    <string name="curve_per_year">%1$s/yr</string>
+    <string name="curve_roll_yield">Roll yield %1$s</string>
+    <string name="curve_unavailable">unavailable</string>
+    <string name="curve_tooltip_change">Change</string>
+    <string name="curve_no_data">No contracts to show.</string>
+    <string name="curve_prev">Move base date 1 trading day earlier</string>
+    <string name="curve_next">Move base date 1 trading day later</string>
+    <string name="curve_reset">Back to the latest base date</string>
+    <string name="curve_pick_title">Select base date</string>
+    <string name="curve_moved">Market closed, moved to %1$s (%2$s)</string>
+    <!-- C-d ETP list, C-d-a detail -->
+    <string name="etp_detail_title">ETP details</string>
+    <string name="etp_market">Market</string>
+    <string name="etp_type">Type</string>
+    <string name="etp_leverage">Leverage</string>
+    <string name="etp_fx_hedge">FX hedge</string>
+    <string name="etp_sort">Sort</string>
+    <string name="etp_all">All</string>
+    <string name="etp_leverage_value">%1$sx</string>
+    <string name="etp_fx_hedged">Hedged</string>
+    <string name="etp_fx_unhedged">Unhedged</string>
+    <string name="etp_fx_na">N/A</string>
+    <string name="etp_sort_default">Default</string>
+    <string name="etp_sort_aum">AUM</string>
+    <string name="etp_sort_trading_value">Volume</string>
+    <string name="etp_sort_value">%1$s %2$s</string>
+    <string name="etp_no_value">—</string>
+    <!-- KRW amount scheme (eok or si). USD is always si -->
+    <string name="etp_krw_scheme">si</string>
+    <string name="etp_amount_krx">₩%1$s</string>
+    <string name="etp_amount_us">$%1$s</string>
+    <string name="etp_empty">No ETPs for this commodity.</string>
+    <string name="etp_no_match">No products match the filters.</string>
+    <string name="etp_commodity">Commodity</string>
+    <string name="etp_issuer">Issuer</string>
+    <string name="etp_underlying_index">Index</string>
+    <string name="etp_expense_ratio">Expense ratio</string>
+    <string name="etp_expense_ratio_value">%1$s%%</string>
+    <string name="etp_listed_date">Listed</string>
+    <string name="etp_ticker">Ticker</string>
+    <string name="etp_series_code">Series %1$s</string>
+    <string name="etp_maturity">Matures %1$s</string>
+    <string name="etp_open_issuer">Open issuer page ↗</string>
+    <string name="etp_source_note">Collected automatically · shown in the original language</string>
 </resources>
