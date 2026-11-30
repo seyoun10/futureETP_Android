@@ -22,7 +22,7 @@ class FirebasePushTokenSource(
     override suspend fun token(): String? {
         if (FirebaseApp.getApps(context).isEmpty()) return null
         return suspendCancellableCoroutine { cont ->
-            // FID 등록(register)이 아니라 등록 토큰을 쓴다. 서버·RN이 토큰 기준이라서다(AOS-023)
+            // FID 등록(register)이 아니라 등록 토큰을 쓴다. 서버·RN이 토큰 기준이라서다(D-146, AOS-023)
             @Suppress("DEPRECATION")
             FirebaseMessaging
                 .getInstance()
