@@ -149,4 +149,37 @@
     <string name="calendar_none">No holidays or shortened sessions</string>
     <string name="calendar_missing" tools:ignore="PluralsCandidate">%1$s %2$d holidays are not available yet</string>
     <string name="calendar_cell_date">%1$s %2$d</string>
+
+    <!-- C charts (C-a, C-c) -->
+    <string-array name="chart_months">
+        <item>Jan</item><item>Feb</item><item>Mar</item><item>Apr</item><item>May</item><item>Jun</item>
+        <item>Jul</item><item>Aug</item><item>Sep</item><item>Oct</item><item>Nov</item><item>Dec</item>
+    </string-array>
+    <string name="chart_high_tag">High %1$s (%2$s, %3$s)</string>
+    <string name="chart_low_tag">Low %1$s (%2$s, %3$s)</string>
+    <string name="chart_periods_label">Period</string>
+    <string name="chart_reset_view">Back to the latest selected period</string>
+    <string name="chart_older_failed_title">Couldn\'t load older data</string>
+    <string name="chart_older_failed_message">Drag the chart again in a moment.</string>
+
+    <!-- C-a disparity chart -->
+    <string name="disparity_basis_fallback">%1$s*</string>
+    <string name="disparity_basis_in_roll">%1$s (rolling)</string>
+    <string name="disparity_open">O</string>
+    <string name="disparity_high">H</string>
+    <string name="disparity_low">L</string>
+    <string name="disparity_close">C</string>
+    <string name="disparity_disparity">Disparity %1$s</string>
+    <string name="disparity_tail_up">top %1$s%%</string>
+    <string name="disparity_tail_down">bottom %1$s%%</string>
+    <string name="disparity_from_low">LC %1$s</string>
+    <string name="disparity_from_high">HC %1$s</string>
+    <string name="disparity_prev_change">Chg</string>
+    <string name="disparity_label">Disparity</string>
+    <string name="disparity_ma">MA%1$d</string>
+    <string name="disparity_no_data">No bars to show.</string>
+    <string name="disparity_hint_front">Front month: actual prices of the most traded contract. Prices jump on the day the contract changes.</string>
+    <string name="disparity_hint_adjusted">%1$s: adjusted prices chaining the returns of rolling contracts by the rule. They differ from actual contract prices.</string>
+    <string name="disparity_hint_fallback">This commodity has no %1$s product, so the front month is shown instead.</string>
+    <string name="disparity_hint_same_as_kr">For gold and silver, US style is the same as Korean style.</string>
 </resources>

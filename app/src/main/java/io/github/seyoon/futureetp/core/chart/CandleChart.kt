@@ -2,31 +2,47 @@ package io.github.seyoon.futureetp.core.chart
 
 import android.graphics.Paint
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.drawscope.DrawScope
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.graphics.toArgb
-import androidx.compose.ui.text.TextMeasurer
-import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.drawText
-import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
+import io.github.seyoon.futureetp.R
+import io.github.seyoon.futureetp.core.theme.AppColors
 import io.github.seyoon.futureetp.core.theme.ChartColors
+import io.github.seyoon.futureetp.core.theme.Spacing
 import io.github.seyoon.futureetp.core.theme.UpDownPalette
-import kotlin.math.abs
-import kotlin.math.exp
-import kotlin.math.ln
+import io.github.seyoon.futureetp.core.util.formatPrice
+import java.time.LocalDate
 import kotlin.math.max
 import kotlin.math.min
 
@@ -56,59 +72,217 @@ private const val BODY_RATIO = 0.7f
 
 /** `drawLines`의 선분 하나 = float 4개 */
 private const val SEGMENT = 4
-private const val Y_TICKS = 5
+
+/** 가이드 점선(십자선·현재가·대표월물 전환일)의 선·빈칸 길이(RN `GUIDE_DASH`) */
+private val GUIDE_DASH = 2.dp
+
+/** 이웃 월 라벨 사이 최소 여백(RN `TICK_GAP`) */
+private val TICK_GAP = 8.dp
+
+private val RESET_SIZE = 40.dp
+
+/** 차트가 그리는 값 묶음. 계열·선·라벨이 바뀔 때만 새로 만든다 */
+class CandleChartData(
+    val series: CandleSeries,
+    /** 봉마다 거래일(x축 월 눈금·꼬리표·십자선 날짜) */
+    val dates: List<LocalDate>,
+    val lines: List<ChartLine>,
+    val roll: RollMarks,
+    /** 보이는 마지막 봉 기준 y축 특수 라벨. 겹치면 위·아래로 민다 */
+    val priceLabels: List<PriceLabel>,
+    /** 회색 수평 점선 가격(보이는 마지막 봉 종가). 마지막 봉 종가는 흰색 점선으로 함께 그린다 */
+    val guidePrice: Double,
+    val priceDecimals: Int,
+)
+
+/** 차트 글자(i18n은 화면이 넘긴다). [monthNames]는 1월부터 12개 */
+class CandleChartText(
+    val monthNames: List<String>,
+    val tags: ExtremeTagText,
+)
 
 /**
- * C-a 일봉 차트(D-056, D-087). log y축, 보이는 봉 기준 y 자동 맞춤, 롤 음영, 선(이평선·rare-level)은 보이는 구간만
- * 1px에 점 하나 이하로(D-106). 봉은 등락 색마다 `drawLines` 두 번(꼬리·몸통)으로 그려 봉 수가 많아도 호출 수가 같다
+ * C-a 일봉 차트(RN `charts/CandleChart.tsx`, D-056, D-087). log y축, 보이는 봉 기준 y 자동 맞춤, 우측 y축 눈금·특수 라벨·가이드 점선,
+ * 하단 월 눈금, 롤 표시, 최고가·최저가 꼬리표, 십자선과 상세 박스. 선(이평선·rare-level)은 보이는 구간만 1px에 점 하나 이하로(D-106).
+ * 봉은 등락 색마다 `drawLines` 두 번(꼬리·몸통)으로 그려 봉 수가 많아도 호출 수가 같다.
+ * - [overlayTop]: 차트 안 위쪽에 겹치는 정보 줄(반투명 배경). y 맞춤은 그 아래에 봉·선을 넣는다(RN `ChartOverlay`)
+ * - [onResetView]: 있으면 x축 라벨 위 가운데에 [↻]을 띄운다. 누르면 십자선을 지우고 부른다
+ * - [detail]: 십자선 상세 박스 내용. 박스는 봉·선을 가장 적게 가리는 귀퉁이에 둔다
  */
 @Composable
 fun CandleChart(
     state: ChartViewportState,
-    series: CandleSeries,
-    lines: List<ChartLine>,
-    rollSegments: List<IntRange>,
+    data: CandleChartData,
+    text: CandleChartText,
     palette: UpDownPalette,
-    priceText: (Double) -> String,
     modifier: Modifier = Modifier,
+    overlayTop: (@Composable () -> Unit)? = null,
+    onResetView: (() -> Unit)? = null,
+    detail: @Composable (Int) -> Unit,
 ) {
-    val measurer = rememberTextMeasurer()
-    val buffers = remember(series) { CandleBuffers(series.size) }
-    val paints = remember { CandlePaints() }
-    Canvas(modifier.chartGestures(state)) {
-        val labelStyle = TextStyle(color = ChartColors.tick, fontSize = 10.sp)
-        val labelWidth = measurer.measure(priceText(series.hi.maxOrNull() ?: 1.0), labelStyle).size.width
-        val xLabelHeight = 20.dp.toPx()
-        val plot = Size(size.width - labelWidth - 10.dp.toPx(), size.height - xLabelHeight)
-        state.plotLeft = 0f
-        state.plotWidth = plot.width
-        val window = state.window
-        val range = visibleRange(series.size, window) ?: return@Canvas
-        val (minPrice, maxPrice) = priceRange(series.hi, series.lo, range) ?: return@Canvas
-        val scale = LogYScale(minPrice, maxPrice, 0f, plot.height)
-        val barPx = plot.width / window.span.toFloat()
-        val x = { i: Int -> (window.fractionOf(i) * plot.width).toFloat() }
+    val density = LocalDensity.current
+    val chartText = remember(density) { ChartText(density) }
+    val geometry = remember(chartText, data) { ChartGeometry(chartText, data.series, data.priceDecimals) }
+    val axisStyle =
+        remember(chartText, text) { AxisStyle(chartText, with(density) { TICK_GAP.toPx() }, text.monthNames) }
+    var dataTop by remember { mutableFloatStateOf(0f) }
 
-        clipRect(0f, 0f, plot.width, plot.height) {
-            drawRoll(rollSegments, range, x, barPx, plot.height)
-            drawYGrid(scale, minPrice, maxPrice, plot.width)
-            drawIntoCanvas { canvas ->
-                buffers.fill(series, range, x, scale)
-                paints.update(palette, bodyWidth = max(barPx * BODY_RATIO, 1f))
-                canvas.nativeCanvas.apply {
-                    drawLines(buffers.upWicks, 0, buffers.upCount * SEGMENT, paints.upWick)
-                    drawLines(buffers.downWicks, 0, buffers.downCount * SEGMENT, paints.downWick)
-                    drawLines(buffers.upBodies, 0, buffers.upCount * SEGMENT, paints.upBody)
-                    drawLines(buffers.downBodies, 0, buffers.downCount * SEGMENT, paints.downBody)
-                }
-            }
-            lines.forEach { drawSeriesLine(it, window, plot.width, x, scale) }
-            state.crosshair?.let { drawCrosshair(x(it), scale.y(series.close[it]), plot) }
+    Box(modifier) {
+        ChartCanvas(state, data, text, palette, chartText, geometry, axisStyle) { dataTop }
+        overlayTop?.let { content ->
+            Box(
+                Modifier
+                    .fillMaxWidth()
+                    .background(AppColors.overlay)
+                    .onSizeChanged { dataTop = it.height.toFloat() },
+            ) { content() }
         }
-        drawYLabels(measurer, labelStyle, scale, minPrice, maxPrice, plot, priceText)
-        state.crosshair?.let {
-            val price = series.close[it]
-            drawCrosshairLabel(measurer, priceText(price), scale.y(price), plot)
+        onResetView?.let { reset ->
+            ResetButton {
+                state.hideCrosshair()
+                reset()
+            }
+        }
+        state.crosshair?.let { index ->
+            if (index <
+                data.series.size
+            ) {
+                DetailBoxPlacement(state, data, geometry, index, { dataTop }) { detail(index) }
+            }
+        }
+    }
+}
+
+@Suppress("LongParameterList")
+@Composable
+private fun ChartCanvas(
+    state: ChartViewportState,
+    data: CandleChartData,
+    text: CandleChartText,
+    palette: UpDownPalette,
+    chartText: ChartText,
+    geometry: ChartGeometry,
+    axisStyle: AxisStyle,
+    dataTop: () -> Float,
+) {
+    val buffers = remember(data.series) { CandleBuffers(data.series.size) }
+    val paints = remember { CandlePaints() }
+    Canvas(Modifier.fillMaxSize().chartGestures(state)) {
+        val frame = geometry.frame(size.width, size.height, state.window, dataTop()) ?: return@Canvas
+        state.plotLeft = 0f
+        state.plotWidth = frame.plotWidth
+        val dash = PathEffect.dashPathEffect(floatArrayOf(GUIDE_DASH.toPx(), GUIDE_DASH.toPx()))
+        val axes = axisLayout(frame, axisStyle, data.dates, data.priceLabels, data.priceDecimals)
+        val s = data.series
+        val crosshair = state.crosshair?.takeIf { it < s.size }?.let { Offset(frame.x(it), frame.scale.y(s.close[it])) }
+        clipRect(0f, 0f, frame.plotWidth, frame.plotHeight) {
+            drawRoll(data.roll, frame, dash)
+            drawGrid(frame, axes)
+            drawCandles(buffers, paints, s, frame, palette)
+            data.lines.forEach { drawSeriesLine(it, frame) }
+            drawGuides(
+                frame,
+                listOf(
+                    data.guidePrice to ChartColors.currentPrice,
+                    s.close[s.size - 1] to ChartColors.lastPrice,
+                ),
+                dash,
+            )
+            crosshair?.let { drawCrosshairLines(it, frame, dash) }
+        }
+        drawIntoCanvas { canvas ->
+            val native = canvas.nativeCanvas
+            drawExtremeTags(
+                native,
+                frame,
+                s,
+                data.dates,
+                text.tags,
+                chartText,
+                data.priceDecimals,
+                frame.scale.y(data.guidePrice),
+            )
+            drawAxisLabels(native, frame, axes, chartText, crosshair)
+            val index = state.crosshair
+            if (crosshair != null && index != null) {
+                drawCrosshairLabels(
+                    native,
+                    crosshair,
+                    frame,
+                    chartText,
+                    formatPrice(s.close[index], data.priceDecimals),
+                    data.dates[index].toString(),
+                )
+            }
+        }
+    }
+}
+
+private fun DrawScope.drawCandles(
+    buffers: CandleBuffers,
+    paints: CandlePaints,
+    series: CandleSeries,
+    frame: ChartFrame,
+    palette: UpDownPalette,
+) {
+    drawIntoCanvas { canvas ->
+        buffers.fill(series, frame.range, frame::x, frame.scale)
+        paints.update(palette, bodyWidth = max(frame.barPx * BODY_RATIO, 1f))
+        canvas.nativeCanvas.apply {
+            drawLines(buffers.upWicks, 0, buffers.upCount * SEGMENT, paints.upWick)
+            drawLines(buffers.downWicks, 0, buffers.downCount * SEGMENT, paints.downWick)
+            drawLines(buffers.upBodies, 0, buffers.upCount * SEGMENT, paints.upBody)
+            drawLines(buffers.downBodies, 0, buffers.downCount * SEGMENT, paints.downBody)
+        }
+    }
+}
+
+/**
+ * 차트 하단 가운데 [↻](restore 아이콘): 드래그·핀치로 바꾼 범위를 선택한 기간의 최근 위치로 되돌린다(RN `ChartResetButton`).
+ * x축 라벨 바로 위에 띄운다
+ */
+@Composable
+private fun BoxScope.ResetButton(onClick: () -> Unit) {
+    Box(
+        Modifier
+            .align(Alignment.BottomCenter)
+            .padding(bottom = X_LABEL_HEIGHT + Spacing.sm)
+            .size(RESET_SIZE)
+            .background(AppColors.surface, CircleShape)
+            .border(1.dp, AppColors.separator, CircleShape)
+            .clip(CircleShape)
+            .clickable(role = Role.Button, onClick = onClick),
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(
+            painterResource(R.drawable.ic_restore),
+            contentDescription = stringResource(R.string.chart_reset_view),
+            tint = AppColors.text,
+        )
+    }
+}
+
+/** 상세 박스를 재고 귀퉁이에 놓는다. 창·정보 줄 높이는 배치 단계에서 읽어 십자선이 움직여도 다시 그리기만 한다 */
+@Composable
+private fun BoxScope.DetailBoxPlacement(
+    state: ChartViewportState,
+    data: CandleChartData,
+    geometry: ChartGeometry,
+    index: Int,
+    dataTop: () -> Float,
+    content: @Composable () -> Unit,
+) {
+    val density = LocalDensity.current
+    val widths =
+        remember(data.lines, density) { FloatArray(data.lines.size) { data.lines[it].widthDp * density.density } }
+    val inset = with(density) { Spacing.sm.toPx() }
+    Layout(content, Modifier.matchParentSize()) { measurables, constraints ->
+        val box = measurables.first().measure(constraints.copy(minWidth = 0, minHeight = 0))
+        layout(constraints.maxWidth, constraints.maxHeight) {
+            val frame =
+                geometry.frame(constraints.maxWidth.toFloat(), constraints.maxHeight.toFloat(), state.window, dataTop())
+                    ?: return@layout
+            box.place(detailOffset(frame, data.series, data.lines, widths, index, box.width, box.height, inset))
         }
     }
 }
@@ -185,109 +359,4 @@ private class CandlePaints {
         upBody.strokeWidth = bodyWidth
         downBody.strokeWidth = bodyWidth
     }
-}
-
-private fun DrawScope.drawRoll(
-    segments: List<IntRange>,
-    range: IntRange,
-    x: (Int) -> Float,
-    barPx: Float,
-    height: Float,
-) {
-    for (segment in segments) {
-        if (segment.last < range.first || segment.first > range.last) continue
-        val left = x(segment.first) - barPx / 2
-        drawRect(ChartColors.rollShade, Offset(left, 0f), Size(x(segment.last) + barPx / 2 - left, height))
-    }
-}
-
-private fun DrawScope.drawSeriesLine(
-    line: ChartLine,
-    window: BarWindow,
-    width: Float,
-    x: (Int) -> Float,
-    scale: LogYScale,
-) {
-    val sample = lineSample(line.values.size, window, width) ?: return
-    val path = Path()
-    var open = false
-    var i = sample.first
-    while (i <= sample.last) {
-        val v = line.values[i]
-        if (v.isNaN()) {
-            open = false
-        } else if (open) {
-            path.lineTo(x(i), scale.y(v))
-        } else {
-            path.moveTo(x(i), scale.y(v))
-            open = true
-        }
-        i += sample.step
-    }
-    drawPath(path, line.color, style = Stroke(width = line.widthDp.dp.toPx()))
-}
-
-/** 보이는 가격 범위를 log 간격으로 나눈 가로 격자. 눈금 고르기는 C-a 본 구현에서 RN `YAxisLayer` 규칙으로 바꾼다 */
-private fun yTicks(
-    minPrice: Double,
-    maxPrice: Double,
-): List<Double> {
-    val lnMin = ln(minPrice)
-    val step = (ln(maxPrice) - lnMin) / Y_TICKS
-    return (1 until Y_TICKS).map { exp(lnMin + it * step) }
-}
-
-private fun DrawScope.drawYGrid(
-    scale: LogYScale,
-    minPrice: Double,
-    maxPrice: Double,
-    width: Float,
-) {
-    for (p in yTicks(minPrice, maxPrice)) {
-        val y = scale.y(p)
-        drawLine(ChartColors.grid, Offset(0f, y), Offset(width, y))
-    }
-}
-
-private fun DrawScope.drawYLabels(
-    measurer: TextMeasurer,
-    style: TextStyle,
-    scale: LogYScale,
-    minPrice: Double,
-    maxPrice: Double,
-    plot: Size,
-    priceText: (Double) -> String,
-) {
-    for (p in yTicks(minPrice, maxPrice)) {
-        val layout = measurer.measure(priceText(p), style)
-        drawText(layout, topLeft = Offset(plot.width + 5.dp.toPx(), scale.y(p) - layout.size.height / 2))
-    }
-}
-
-private val crosshairDash = PathEffect.dashPathEffect(floatArrayOf(4f, 4f))
-
-private fun DrawScope.drawCrosshair(
-    cx: Float,
-    cy: Float,
-    plot: Size,
-) {
-    drawLine(ChartColors.crosshairLine, Offset(cx, 0f), Offset(cx, plot.height), pathEffect = crosshairDash)
-    drawLine(ChartColors.crosshairLine, Offset(0f, cy), Offset(plot.width, cy), pathEffect = crosshairDash)
-}
-
-private fun DrawScope.drawCrosshairLabel(
-    measurer: TextMeasurer,
-    text: String,
-    cy: Float,
-    plot: Size,
-) {
-    val layout = measurer.measure(text, TextStyle(color = ChartColors.crosshairText, fontSize = 10.sp))
-    val pad = 3.dp.toPx()
-    val top = (cy - layout.size.height / 2 - pad).coerceIn(0f, abs(plot.height - layout.size.height - 2 * pad))
-    drawRect(
-        ChartColors.crosshair,
-        Offset(plot.width, top),
-        Size(size.width - plot.width, layout.size.height + 2 * pad),
-    )
-    drawText(layout, topLeft = Offset(plot.width + pad, top + pad))
 }
