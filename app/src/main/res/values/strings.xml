@@ -244,4 +244,7 @@
     <string name="etp_maturity">만기 %1$s</string>
     <string name="etp_open_issuer">운용사 페이지 열기 ↗</string>
     <string name="etp_source_note">자동 수집 정보 · 원문 언어로 표시</string>
+    <!-- 알림 채널 이름(RN push.channels) -->
+    <string name="push_channel_alerts">시세 알림</string>
+    <string name="push_channel_ops">운영 알림</string>
 </resources>

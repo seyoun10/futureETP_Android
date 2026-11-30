@@ -83,6 +83,8 @@ private fun MainBackStack(
     LaunchedEffect(lifecycleOwner) {
         lifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) { container.deviceSettingsSync.sync() }
     }
+    PushRegistration(container)
+    PushTapHandler(container, backStack, rejected)
     // 저장된 키를 서버가 거절하면 어느 화면에서든 B-b로 보낸다. 이미 B-b면 그대로다(D-079)
     LaunchedEffect(rejected) {
         if (rejected && backStack.lastOrNull() != AppKey.AccessKey) backStack.add(AppKey.AccessKey)

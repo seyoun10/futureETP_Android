@@ -5,7 +5,7 @@
     <!-- B-b QR 읽기. 카메라가 없어도 붙여넣기로 쓴다(AOS-013) -->
     <uses-permission android:name="android.permission.CAMERA" />
     <uses-feature android:name="android.hardware.camera" android:required="false" />
-    <!-- rare-level 도달 푸시(Android 13+, D-037). B-a 권한 배너에서 묻는다 -->
+    <!-- rare-level 도달 푸시(Android 13+, D-037). 키가 있을 때 앱을 열면 묻고, B-a 권한 배너에서도 묻는다 -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 
     <application
@@ -20,12 +20,21 @@
         <activity
             android:name=".MainActivity"
             android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden"
-            android:exported="true">
+            android:exported="true"
+            android:launchMode="singleTask">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+        <!-- FCM 토큰 갱신·앱 사용 중 알림(D-037, AOS-023) -->
+        <service
+            android:name=".PushMessagingService"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="com.google.firebase.MESSAGING_EVENT" />
+            </intent-filter>
+        </service>
         <!-- Android 12 이하에서 앱 안 언어를 AppCompat이 저장한다. 13+는 시스템이 저장(AOS-015) -->
         <service
             android:name="androidx.appcompat.app.AppLocalesMetadataHolderService"

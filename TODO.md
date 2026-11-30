@@ -5,9 +5,9 @@
 원본 변경 따라가기: `../futureETP_ReactNative`에서 API·shared 스키마·화면 동작이 바뀌면 그쪽에서 이 파일의 "원본 변경 반영"에 항목을 적는다
 
 ## 원본 변경 반영
-마지막 대조: futureETP `646af4f`(2026-11-23, 앱 코드를 쓰기 전이라 그 전 RN 앱 코드 수정은 현재 RN 코드를 보고 구현할 때 들어간다). 적힌 항목 밖에 빠진 것이 있는지는 `git -C ../futureETP_ReactNative log --oneline 646af4f..HEAD -- apps/mobile packages/shared`로 그 뒤 커밋만 이 저장소 구현과 맞춰 본다. 다 보면 이 줄의 커밋을 그 HEAD로 바꾼다
+마지막 대조: futureETP `f55a475`(2026-11-30). 적힌 항목 밖에 빠진 것이 있는지는 `git -C ../futureETP_ReactNative log --oneline f55a475..HEAD -- apps/mobile packages/shared`로 그 뒤 커밋만 이 저장소 구현과 맞춰 본다. 다 보면 이 줄의 커밋을 그 HEAD로 바꾼다
 - [ ] 핀치 중 십자선 막기(2026-11-23, futureETP D-087 보충): 두 손가락으로 핀치하다 멈추면 길게 누르기 십자선이 켜지던 것. 핀치를 시작한 터치에서는 손가락을 댄 채 멈춰도 십자선·봉 스냅 햅틱·상세 박스를 띄우지 않고, 손을 모두 떼고 다시 길게 눌러야 나타난다(C-a·C-c 공통, futureETP `charts/useChartViewport.ts` `pinchedInTouch`). screens.md C-a 길게 누르기. `core/chart` 엔진에 반영(AOS-021), C-a 화면에서 기기 확인 뒤 체크
-- [ ] 레이어 import 방향 lint 강제(2026-11-19, futureETP D-041 변경): feature 간 import 금지, 공용 계층 → features·라우트 금지. `docs/architecture.md` "규칙"과 아래 2단계에 반영됨, 확인 뒤 체크
+- [x] 레이어 import 방향 lint 강제(2026-11-19, futureETP D-041 변경): feature 간 import 금지, 공용 계층 → features·라우트 금지. `docs/architecture.md` "규칙"과 아래 2단계에 반영됨, 확인 뒤 체크
 - [x] 첫 로딩 가운데 스피너(2026-11-19, futureETP 527a3b2, 공용 막대 스켈레톤 `LoadingView`는 반영, 차트 자리는 C-a와 함께): 첫 조회 중 스켈레톤(공용 막대·차트 격자) 위 가운데에 큰 스피너를 겹친다. 차트 탭은 차트 자리 가운데이고, 데이터가 온 뒤 첫 기간 맞춤 전(차트를 감춘 동안)에도 띄운다(e94b2c2). `../futureETP_ReactNative/docs/wireframes/screens.md` 공통 로딩 항목
 - [x] 차트 데이터가 바뀌면 십자선·상세 박스 지우기(2026-11-21, futureETP E1 수정): C-a·C-c에서 이전 3년을 앞에 붙이거나 자동 새로고침으로 데이터 배열이 바뀌면 십자선과 상세 박스를 지운다(옛 순번으로 다른 봉을 가리키지 않게). `../futureETP_ReactNative/docs/wireframes/screens.md` C-a 길게 누르기. `ChartViewportState.setData`에 반영(AOS-021), C-a 화면에서 확인 뒤 체크
 
@@ -33,8 +33,9 @@
 - [ ] 화면별 세부 동작은 `../futureETP_ReactNative/docs/wireframes/screens.md`와 하나씩 대조
 
 ## 5. 푸시
-- [ ] FCM 토큰 등록, 알림 채널(RN과 같은 채널 ID). Android 13+ 알림 권한 묻기는 B-a 배너에 있다(`core/push/rememberNotificationPermission`, AOS-018). 첫 실행 때 물을지는 RN 흐름과 맞춘다
-- [ ] `PUT /v1/devices`(토큰·플랫폼·`appVersion` `aos-<버전>`), 알림 탭으로 해당 C 화면 이동, 앱 사용 중 알림 표시 (D-037, D-120)
+- [ ] FCM 토큰 등록, 알림 채널 `alerts`·`ops`, 키가 있을 때 앱을 열면 권한 묻기, `PUT /v1/devices`(`aos-<버전>`), 알림 탭 A·A → C, 앱 사용 중 알림 (D-037, D-120, AOS-023)
+  - 에뮬레이터(dev 서버)에서 첫 실행 권한 창, 등록(토큰·`aos-1.0.0`), 백그라운드·포그라운드·콜드 스타트 알림과 탭(RARE_LEVEL → C-a, 운영 → A) 확인. 남은 것: 실기기 확인
+- [ ] FID 등록(`register`·`onRegistered`, v1 `fid`)으로 옮길지 원본에서 정하기(firebase-messaging 25.1+가 토큰 API를 deprecated로 둠, AOS-023)
 
 ## 6. 기기 설치·운영
 - [ ] prod 변형 release 빌드를 개인 기기에 설치하는 절차를 `docs/ops.md`(새로 만든다)에 기록

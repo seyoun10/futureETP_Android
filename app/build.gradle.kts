@@ -8,6 +8,9 @@ plugins {
     alias(libs.plugins.detekt)
 }
 
+// FCM 설정 파일은 커밋하지 않는다(RN과 같은 파일, D-141). 없으면(CI) 플러그인을 빼고 빌드하고 앱은 토큰 없이 기기를 등록한다(AOS-023)
+if (file("google-services.json").exists()) apply(plugin = "com.google.gms.google-services")
+
 // dev 서버 주소·토큰은 커밋하지 않는 secrets.properties에서 dev 변형에만 넣는다(D-043, D-044)
 val secrets =
     Properties().apply {
@@ -146,6 +149,9 @@ dependencies {
     implementation(libs.ktor.client.okhttp)
     implementation(libs.ktor.client.content.negotiation)
     implementation(libs.ktor.serialization.kotlinx.json)
+    // 푸시 토큰·수신(D-037, AOS-023)
+    implementation(platform(libs.firebase.bom))
+    implementation(libs.firebase.messaging)
     debugImplementation(libs.compose.ui.tooling)
     debugImplementation(libs.compose.ui.test.manifest)
 

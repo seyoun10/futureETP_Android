@@ -7,11 +7,15 @@ import io.github.seyoon.futureetp.core.api.calendar
 import io.github.seyoon.futureetp.core.api.commodities
 import io.github.seyoon.futureetp.core.api.createHttpClient
 import io.github.seyoon.futureetp.core.api.patchSettings
+import io.github.seyoon.futureetp.core.api.registerDevice
 import io.github.seyoon.futureetp.core.api.settings
 import io.github.seyoon.futureetp.core.data.CalendarRepository
 import io.github.seyoon.futureetp.core.data.ChartCache
 import io.github.seyoon.futureetp.core.data.CommodityListRepository
 import io.github.seyoon.futureetp.core.data.SettingsRepository
+import io.github.seyoon.futureetp.core.push.DeviceRegistrar
+import io.github.seyoon.futureetp.core.push.FirebasePushTokenSource
+import io.github.seyoon.futureetp.core.push.PushTarget
 import io.github.seyoon.futureetp.core.query.appReturns
 import io.github.seyoon.futureetp.core.settings.AppLocale
 import io.github.seyoon.futureetp.core.settings.DisplaySettingsStore
@@ -25,6 +29,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.merge
 import kotlinx.coroutines.launch
 import java.util.TimeZone
@@ -66,6 +71,23 @@ class AppContainer(
             appLanguage = { appLocale.current },
         )
     }
+
+    /** 푸시 토큰·플랫폼·앱 버전 등록(D-037, D-120). 키가 있는 동안 앱을 열 때 등록한다 */
+    val deviceRegistrar: DeviceRegistrar by lazy {
+        DeviceRegistrar(
+            tokenSource = FirebasePushTokenSource(context),
+            register = { apiClient.registerDevice(it) },
+            appVersion = "aos-${BuildConfig.VERSION_NAME}",
+        )
+    }
+
+    /** FCM 토큰이 바뀌면(서비스에서 부른다) 키가 있을 때만 다시 등록한다 */
+    fun onPushTokenChanged(token: String) {
+        appScope.launch { if (credentials.loadAccessKey() != null) deviceRegistrar.onNewToken(token) }
+    }
+
+    /** 눌린 알림이 갈 곳. [MainActivity]가 넣고 백스택이 처리한 뒤 비운다 */
+    val pushTaps = MutableStateFlow<PushTarget?>(null)
 
     /** 서버 기기 설정(B·B-a·A·C 공용, 낙관적 PATCH). 키가 있을 때 처음 쓰면서 조회한다 */
     val settingsRepository: SettingsRepository by lazy {

@@ -234,4 +234,7 @@
     <string name="etp_maturity">Matures %1$s</string>
     <string name="etp_open_issuer">Open issuer page ↗</string>
     <string name="etp_source_note">Collected automatically · shown in the original language</string>
+    <!-- 알림 채널 이름(RN push.channels) -->
+    <string name="push_channel_alerts">Market alerts</string>
+    <string name="push_channel_ops">Server alerts</string>
 </resources>
