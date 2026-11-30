@@ -252,3 +252,16 @@
 - 근거: RN과 같은 캐시 동작을 화면 생명주기와 떼어 낸다. (b)는 원자재·탭마다 ViewModel이 남고 기간·기준일 같은 화면 상태까지 남아 D-107(목록으로 나가면 기간을 잊음)과 어긋난다.
 - 영향: `Query`의 `staleTimeMs`를 `isStale(data, updatedAt)`로 바꿨다(A-a `CalendarRepository`도 이 판정을 쓴다).
 
+## AOS-023: 푸시는 FCM 등록 토큰, Firebase 플러그인은 설정 파일이 있을 때만, 알림 탭은 컨테이너 값으로 백스택에 넘긴다
+- 날짜: 2026-11-30
+- 상태: 확정
+- 맥락: 5단계 푸시(D-037, D-120). RN은 `getDevicePushTokenAsync`로 FCM 등록 토큰을 받아 `PUT /v1/devices`로 보내고, 서버는 FCM HTTP v1 `token`으로 보낸다. firebase-messaging 25.1+는 `getToken`·`onNewToken`을 deprecated로 두고 FID 등록(`register`·`onRegistered`, v1 `fid` 대상)을 권한다. `google-services.json`은 커밋하지 않아(D-141) CI에는 없다. 알림 탭은 Activity intent로 오는데 화면 이동은 Compose 백스택이 한다.
+- 결정:
+  - 토큰은 `FirebaseMessaging.getToken()`·`onNewToken`을 그 자리에서 deprecated 경고만 억제하고 쓴다. FID로 옮기는 것은 서버 전송 대상과 RN 앱이 함께 바뀌어야 해서 원본(`../futureETP_ReactNative`)에서 정한다.
+  - google-services 플러그인은 `app/google-services.json`이 있을 때만 적용한다. 없으면 Firebase가 초기화되지 않아 `FirebasePushTokenSource`가 null을 주고 기기는 토큰 없이 등록된다.
+  - 등록은 `core/push/DeviceRegistrar`(프로세스당 한 번, 새 키 저장 때 다시, 토큰 갱신은 마지막 보낸 값과 다를 때만, 실패는 로그만). `MainBackStack`이 키가 있을 때 부르고, 알림 권한을 안 받았고 물을 수 있으면 그때 한 번 묻는다(거부돼도 등록).
+  - FCM 서비스 `PushMessagingService`는 `AppContainer`가 필요해 `MainActivity`와 같은 루트 패키지에 둔다(`core`는 루트를 모른다). 앱 사용 중 알림은 메시지의 `channelId`로 직접 띄운다.
+  - `MainActivity`는 `singleTask`(RN과 같음)이고 `onCreate`(새로 만들 때만)·`onNewIntent`에서 `type` extra가 있으면 `notificationTarget`으로 `AppContainer.pushTaps`에 넣는다. `MainBackStack`이 받아 백스택을 A 또는 A → C로 바꾸고 비운다. 키가 거절돼 B-b에 있으면 키를 넣은 뒤 간다.
+  - `PUT /v1/devices`가 401이면 Android 공통 처리대로 B-b로 간다. RN은 이 요청만 경고하고 넘어가지만, 같은 키로 다른 조회도 곧 401이라 결과는 같다.
+- 근거: 서버·RN과 같은 토큰을 써야 지금 서버로 알림이 온다. 조건부 플러그인이면 비밀 파일 없이 CI `check`가 돈다.
+- 영향: FID 전환이 원본에서 정해지면 `PushTokenSource`·`onRegistered`로 바꾼다.

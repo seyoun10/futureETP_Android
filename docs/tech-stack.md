@@ -19,7 +19,7 @@
 | 기기 설정 저장 | DataStore(Preferences) `datastore-preferences` | datastore 1.3.0 | 등락 색(D-073, AOS-014). 언어는 per-app language(AOS-011, AOS-015) |
 | i18n | `res/values`(ko 기본)·`values-en` + `AppCompatDelegate.setApplicationLocales` | appcompat 1.8.0(2026-08-12) | RN `fallbackLng: 'ko'`와 같게(AOS-011). 첫 실행 때 기기 언어로 ko/en 저장(AOS-015) |
 | QR | CameraX + ML Kit 바코드 스캐닝 | CameraX 1.7.0 · barcode-scanning 17.3.0 | B-b(D-078). 3단계에서 넣는다 |
-| 푸시 | Firebase Cloud Messaging | Firebase BoM 35.2.0 · google-services 4.6.0 | RN과 같은 Firebase 앱. 5단계에서 넣는다 |
+| 푸시 | Firebase Cloud Messaging | Firebase BoM 35.2.0 · google-services 4.6.0 | RN과 같은 Firebase 앱. 플러그인은 `google-services.json`이 있을 때만(AOS-023) |
 | 햅틱 | `HapticFeedback`(Compose) / `View.performHapticFeedback` | — | D-109·D-138·D-139 |
 | 테스트 | JUnit 4 + Robolectric(Compose UI test를 JVM에서) + coroutines-test | Robolectric 4.18.1 | AOS-009 |
 | lint / 포맷 / 정적 분석 | Android lint · ktlint(`org.jlleitschuh.gradle.ktlint`) · detekt 2.0 alpha | ktlint-gradle 14.2.0 · detekt 2.0.0-alpha.6 | detekt 1.23.8은 Kotlin 2.4 지원 근거가 없어 2.0 alpha(AOS-008) |

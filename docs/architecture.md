@@ -24,7 +24,7 @@ app/src/main/java/io/github/seyoon/futureetp/
 │  ├─ storage/                   보안 저장소(datastore-tink): 접근 키·installation ID, 요청 헤더 값 `StoredCredentials`(AOS-007)
 │  ├─ settings/                  기기 UI 설정(Preferences DataStore): 등락 색 `DisplaySettingsStore`(AOS-014), 앱 안 언어 `AppLocale`(per-app language, AOS-015)
 │  ├─ theme/                     테마 토큰(다크 전용, `Tokens.kt`), 등락 색 `UpDownPalette.kt`, `FutureEtpTheme`
-│  ├─ push/                      알림 권한 상태 `rememberNotificationPermission`(AOS-018), FCM 토큰 등록, 알림 탭 이동
+│  ├─ push/                      알림 권한 상태 `rememberNotificationPermission`(AOS-018), 채널, FCM 토큰·`DeviceRegistrar`, 알림 탭 갈 곳(AOS-023). FCM 서비스는 루트 `PushMessagingService`
 │  └─ util/                      숫자·날짜 포맷
 app/src/main/res/                values(ko 원문)·values-en, 적응형 아이콘, 화면 아이콘 vector(`drawable/ic_*`, AOS-017), 백업 제외 규칙
 app/src/dev/AndroidManifest.xml  dev만 평문 HTTP 허용
