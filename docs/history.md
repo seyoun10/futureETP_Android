@@ -61,6 +61,8 @@
 - [x] C 탭 바 4개(이격도차트 / 월물차트 / 월물커브 / ETP, D-111): 선택 탭 둥근 `surfaceSelected`, 탭이 바뀔 때만 햅틱(D-109), 기준 시각 줄은 지금 탭 것(C-d는 수집 시각만). C-c·C-b·C-d ViewModel은 탭을 처음 열 때 만든다
 - [x] C-b 월물커브: `GET /v1/commodities/:code/curve?baseDate`, 기준일 OS 날짜 피커(spinner), 이전·다음 기준일·[↻], 휴장일 이동 안내, 변화율 라벨 배치(`core/chart/CurveLayout.kt`), 롤 수익률 (D-090, D-091, D-114~D-123)
 - [x] C-d ETP 목록(필터·정렬은 앱에서, 기억하지 않음)·C-d-a 상세(탭 밖 스택, 웹 주소만 열기) (D-017, D-047)
+- [x] A 원자재 목록: `GET /v1/commodities`, 대표월물 ●·알림 🔔·거래 없음, 당겨서 새로고침(햅틱·터치 차단·5초 시간 초과 Alert, D-138), C-a 이동·미리 조회 (D-085)
+  - 목록·●·🔔·거래 없음·당겨서 새로고침(햅틱·터치 차단·5초 시간 초과 안내)·자동 새로고침·[⚙] 빨간 점은 끝(`feature/commoditylist`, AOS-019). 행을 누르면 C(`feature/commodity`)로 간다. C 차트 캐시(`nextUpdateAt`까지·1시간)는 `ChartCache`, C-a 미리 조회는 두지 않는다(AOS-022)
 
 ## 5. 푸시
 - [x] FID 등록(`register`·`onRegistered`, v1 `fid`)으로 옮길지 원본에서 정하기(firebase-messaging 25.1+가 토큰 API를 deprecated로 둠, AOS-023)

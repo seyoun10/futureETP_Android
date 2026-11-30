@@ -8,8 +8,6 @@
 마지막 대조: futureETP `043c14a`(2026-11-30, main 기준. 브랜치 커밋이 아닌 squash 머지 커밋을 적는다). 적힌 항목 밖에 빠진 것이 있는지는 `git -C ../futureETP_ReactNative log --oneline 043c14a..origin/main -- apps/mobile packages/shared`로 그 뒤 커밋만 이 저장소 구현과 맞춰 본다. 다 보면 이 줄의 커밋을 그때의 origin/main 끝 커밋으로 바꾼다
 
 ## 4. 화면 수직 슬라이스 (RN 순서)
-- [x] A 원자재 목록: `GET /v1/commodities`, 대표월물 ●·알림 🔔·거래 없음, 당겨서 새로고침(햅틱·터치 차단·5초 시간 초과 Alert, D-138), C-a 이동·미리 조회 (D-085)
-  - 목록·●·🔔·거래 없음·당겨서 새로고침(햅틱·터치 차단·5초 시간 초과 안내)·자동 새로고침·[⚙] 빨간 점은 끝(`feature/commoditylist`, AOS-019). 행을 누르면 C(`feature/commodity`)로 간다. C 차트 캐시(`nextUpdateAt`까지·1시간)는 `ChartCache`, C-a 미리 조회는 두지 않는다(AOS-022)
 - [ ] C-a 이격도차트: `GET /v1/commodities/:code/disparity`, 기간 버튼 6개(D-102), 롤 음영, 십자선 상세, 가로 모드, 이전 3년 받기 중 화면 터치 차단·5초 시간 초과·실패 Alert (D-086, D-103, D-108, D-139)
   - 끝(`feature/commodity/disparity`, `core/chart`, AOS-021): 실제 조회(설정 → 조회, 자동 새로고침, 이전 3년 이어 받기·받는 중 C 화면 터치 차단·5초 시간 초과·실패 Alert), 정보 줄 두 줄(기준값 안내 포함), y축 log 눈금·특수 라벨·가이드 점선, x축 월 눈금, 고가·저가 꼬리표, 롤 음영·전환일 점선, 십자선 날짜·가격 라벨과 상세 박스, 기간 칩·가까운 기간 테두리·[↻]. 에뮬레이터에서 dev 서버 NG로 확인
   - 남은 것: 실기기 핀치·봉 스냅 햅틱 확인(핀치 중 십자선 막기는 에뮬레이터에서 확인)
