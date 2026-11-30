@@ -76,7 +76,10 @@ internal fun ChartBox(
             ) { content() }
         }
         onResetView?.let { reset ->
-            ResetButton {
+            ChartResetButton(
+                stringResource(R.string.chart_reset_view),
+                Modifier.align(Alignment.BottomCenter).padding(bottom = X_LABEL_HEIGHT + Spacing.sm),
+            ) {
                 state.hideCrosshair()
                 reset()
             }
@@ -110,15 +113,17 @@ internal fun crosshairPoint(
 ): Offset? = state.crosshair?.takeIf { it < count }?.let { Offset(frame.x(it), frame.scale.y(priceAt(it))) }
 
 /**
- * 차트 하단 가운데 [↻](restore 아이콘): 드래그·핀치로 바꾼 범위를 선택한 기간의 최근 위치로 되돌린다(RN `ChartResetButton`).
- * x축 라벨 바로 위에 띄운다
+ * 차트 하단 가운데 [↻](restore 아이콘, RN `ChartResetButton`). C-a·C-c는 드래그·핀치로 바꾼 범위를 선택한 기간의 최근 위치로,
+ * C-b는 기준일을 D-1로 되돌린다. x축 라벨 바로 위에 띄운다
  */
 @Composable
-private fun BoxScope.ResetButton(onClick: () -> Unit) {
+internal fun ChartResetButton(
+    contentDescription: String,
+    modifier: Modifier = Modifier,
+    onClick: () -> Unit,
+) {
     Box(
-        Modifier
-            .align(Alignment.BottomCenter)
-            .padding(bottom = X_LABEL_HEIGHT + Spacing.sm)
+        modifier
             .size(RESET_SIZE)
             .background(AppColors.surface, CircleShape)
             .border(1.dp, AppColors.separator, CircleShape)
@@ -128,7 +133,7 @@ private fun BoxScope.ResetButton(onClick: () -> Unit) {
     ) {
         Icon(
             painterResource(R.drawable.ic_restore),
-            contentDescription = stringResource(R.string.chart_reset_view),
+            contentDescription = contentDescription,
             tint = AppColors.text,
         )
     }

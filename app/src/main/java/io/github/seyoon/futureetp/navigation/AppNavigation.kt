@@ -27,6 +27,7 @@ import io.github.seyoon.futureetp.AppContainer
 import io.github.seyoon.futureetp.BuildConfig
 import io.github.seyoon.futureetp.R
 import io.github.seyoon.futureetp.core.api.contractsChart
+import io.github.seyoon.futureetp.core.api.curve
 import io.github.seyoon.futureetp.core.api.disparityChart
 import io.github.seyoon.futureetp.core.api.model.CommodityCode
 import io.github.seyoon.futureetp.core.api.settings
@@ -39,6 +40,7 @@ import io.github.seyoon.futureetp.feature.calendar.CalendarViewModel
 import io.github.seyoon.futureetp.feature.commodity.CommodityRoute
 import io.github.seyoon.futureetp.feature.commodity.CommodityViewModel
 import io.github.seyoon.futureetp.feature.commodity.contracts.ContractChartViewModel
+import io.github.seyoon.futureetp.feature.commodity.curve.CurveViewModel
 import io.github.seyoon.futureetp.feature.commodity.disparity.DisparityChartViewModel
 import io.github.seyoon.futureetp.feature.commoditylist.CommodityListRoute
 import io.github.seyoon.futureetp.feature.commoditylist.CommodityListViewModel
@@ -216,7 +218,23 @@ private fun CommodityEntry(
                 },
         )
     }
-    CommodityRoute(vm, disparity, contracts, onBack, onOpenSettings)
+    // C-b도 탭을 처음 열 때 만든다. 기준일은 nav 항목이 살아 있는 동안 기억한다
+    val curve: @Composable () -> CurveViewModel = {
+        viewModel(
+            key = "${code.name}-curve",
+            factory =
+                viewModelFactory {
+                    initializer {
+                        CurveViewModel(
+                            fetch = { container.apiClient.curve(code, it) },
+                            appReturns = container.appReturns,
+                            invalidations = container.credentials.keySaves,
+                        )
+                    }
+                },
+        )
+    }
+    CommodityRoute(vm, disparity, contracts, curve, onBack, onOpenSettings)
 }
 
 @Composable

@@ -40,6 +40,9 @@ internal class ChartText(
     val yLabelPad: Float = with(density) { Y_LABEL_PAD.toPx() }
     val xLabelHeight: Float = with(density) { X_LABEL_HEIGHT.toPx() }
 
+    /** 글자 크기(px). C-b 변화율 라벨 겹침 판정 높이(RN `CHART_FONT_SIZE`) */
+    val textHeight: Float = paint.textSize
+
     /** 글자 줄 높이 */
     val lineHeight: Float = metrics.descent - metrics.ascent
 

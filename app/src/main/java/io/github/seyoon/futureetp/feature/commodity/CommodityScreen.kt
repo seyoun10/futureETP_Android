@@ -29,6 +29,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.seyoon.futureetp.R
 import io.github.seyoon.futureetp.core.api.model.CommodityCode
 import io.github.seyoon.futureetp.core.api.model.Freshness
+import io.github.seyoon.futureetp.core.query.QueryState
 import io.github.seyoon.futureetp.core.theme.AppColors
 import io.github.seyoon.futureetp.core.theme.FontSize
 import io.github.seyoon.futureetp.core.theme.Radius
@@ -43,11 +44,14 @@ import io.github.seyoon.futureetp.core.ui.nameRes
 import io.github.seyoon.futureetp.core.ui.rememberTapHaptic
 import io.github.seyoon.futureetp.feature.commodity.contracts.ContractChartTab
 import io.github.seyoon.futureetp.feature.commodity.contracts.ContractChartViewModel
+import io.github.seyoon.futureetp.feature.commodity.curve.CurveTab
+import io.github.seyoon.futureetp.feature.commodity.curve.CurveViewModel
 import io.github.seyoon.futureetp.feature.commodity.disparity.DisparityChartTab
 import io.github.seyoon.futureetp.feature.commodity.disparity.DisparityChartViewModel
+import kotlinx.coroutines.flow.StateFlow
 
 /**
- * C 원자재 화면. 탭 ViewModel은 그 탭을 처음 열 때 만든다([contracts]는 nav 항목에 묶인 ViewModel을 돌려준다).
+ * C 원자재 화면. 탭 ViewModel은 그 탭을 처음 열 때 만든다([contracts]·[curve]는 nav 항목에 묶인 ViewModel을 돌려준다).
  * 기준 시각 줄과 터치 막기는 지금 탭 것이다(다른 탭이 이전 3년을 받는 중이면 탭을 바꿀 수 없다)
  */
 @Composable
@@ -55,38 +59,66 @@ fun CommodityRoute(
     viewModel: CommodityViewModel,
     disparity: DisparityChartViewModel,
     contracts: @Composable () -> ContractChartViewModel,
+    curve: @Composable () -> CurveViewModel,
     onBack: () -> Unit,
     onOpenSettings: () -> Unit,
 ) {
     val title by viewModel.title.collectAsStateWithLifecycle()
     var tab by rememberSaveable { mutableStateOf(CommodityTab.DISPARITY) }
-    val disparityChart by disparity.chart.collectAsStateWithLifecycle()
-    val disparityBusy by disparity.loadingOlder.collectAsStateWithLifecycle()
     val contractsVm = if (tab == CommodityTab.CONTRACTS) contracts() else null
-    val contractsChart = contractsVm?.chart?.collectAsStateWithLifecycle()?.value
-    val contractsBusy = contractsVm?.loadingOlder?.collectAsStateWithLifecycle()?.value ?: false
-    val freshness =
-        when (tab) {
-            CommodityTab.DISPARITY -> disparityChart.data?.freshness
-            CommodityTab.CONTRACTS -> contractsChart?.data?.freshness
-            else -> null
-        }
-    val busy =
-        when (tab) {
-            CommodityTab.DISPARITY -> disparityBusy
-            CommodityTab.CONTRACTS -> contractsBusy
-            else -> false
-        }
-    CommodityScreen(viewModel.code, title, tab, { tab = it }, freshness, busy, onBack, onOpenSettings) {
+    val curveVm = if (tab == CommodityTab.CURVE) curve() else null
+    val status = currentTabStatus(tab, disparity, contractsVm, curveVm)
+    CommodityScreen(
+        viewModel.code,
+        title,
+        tab,
+        { tab = it },
+        status?.freshness,
+        status?.busy ?: false,
+        onBack,
+        onOpenSettings,
+    ) {
         when (tab) {
             CommodityTab.DISPARITY -> DisparityChartTab(viewModel.code, disparity)
             CommodityTab.CONTRACTS -> contractsVm?.let { ContractChartTab(it) }
-            CommodityTab.CURVE, CommodityTab.ETPS -> NotReadyTab()
+            CommodityTab.CURVE -> curveVm?.let { CurveTab(it) }
+            CommodityTab.ETPS -> NotReadyTab()
         }
     }
 }
 
-/** C-b·C-d는 아직 없다 */
+@Composable
+private fun currentTabStatus(
+    tab: CommodityTab,
+    disparity: DisparityChartViewModel,
+    contracts: ContractChartViewModel?,
+    curve: CurveViewModel?,
+): TabStatus? =
+    when (tab) {
+        CommodityTab.DISPARITY -> tabStatus(disparity.chart, disparity.loadingOlder) { it.freshness }
+        CommodityTab.CONTRACTS -> contracts?.let { vm -> tabStatus(vm.chart, vm.loadingOlder) { it.freshness } }
+        CommodityTab.CURVE -> curve?.let { vm -> tabStatus(vm.chart, null) { it.freshness } }
+        CommodityTab.ETPS -> null
+    }
+
+/** 지금 탭의 기준 시각 줄과 터치 막기(이전 3년을 받는 중) */
+private class TabStatus(
+    val freshness: Freshness?,
+    val busy: Boolean,
+)
+
+@Composable
+private fun <T> tabStatus(
+    chart: StateFlow<QueryState<T>>,
+    loadingOlder: StateFlow<Boolean>?,
+    freshness: (T) -> Freshness,
+): TabStatus {
+    val state by chart.collectAsStateWithLifecycle()
+    val busy = loadingOlder?.collectAsStateWithLifecycle()?.value ?: false
+    return TabStatus(state.data?.let(freshness), busy)
+}
+
+/** C-d는 아직 없다 */
 @Composable
 private fun NotReadyTab() {
     Text(

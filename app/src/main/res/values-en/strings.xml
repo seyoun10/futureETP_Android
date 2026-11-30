@@ -191,4 +191,13 @@
     <string name="contracts_roll_yield">Roll yield</string>
     <string name="contracts_no_data">No contracts to show.</string>
     <string name="curve_per_year">%1$s/yr</string>
+    <string name="curve_roll_yield">Roll yield %1$s</string>
+    <string name="curve_unavailable">unavailable</string>
+    <string name="curve_tooltip_change">Change</string>
+    <string name="curve_no_data">No contracts to show.</string>
+    <string name="curve_prev">Move base date 1 trading day earlier</string>
+    <string name="curve_next">Move base date 1 trading day later</string>
+    <string name="curve_reset">Back to the latest base date</string>
+    <string name="curve_pick_title">Select base date</string>
+    <string name="curve_moved">Market closed, moved to %1$s (%2$s)</string>
 </resources>

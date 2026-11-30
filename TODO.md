@@ -24,8 +24,9 @@
   - 끝(`feature/commodity/disparity`, `core/chart`, AOS-021): 실제 조회(설정 → 조회, 자동 새로고침, 이전 3년 이어 받기·받는 중 C 화면 터치 차단·5초 시간 초과·실패 Alert), 정보 줄 두 줄(기준값 안내 포함), y축 log 눈금·특수 라벨·가이드 점선, x축 월 눈금, 고가·저가 꼬리표, 롤 음영·전환일 점선, 십자선 날짜·가격 라벨과 상세 박스, 기간 칩·가까운 기간 테두리·[↻]. 에뮬레이터에서 dev 서버 NG로 확인
   - 남은 것: [⟲] 가로 모드(3단계), 실기기 핀치·봉 스냅 햅틱 확인(확인하면 "원본 변경 반영"의 핀치 중 십자선 막기도 체크)
 - [x] C-c 월물차트: `GET /v1/commodities/:code/contracts`, log y축(0 이하면 선형), 보이는 범위 끝값 라벨, 범례·상세 박스 대표월물 `●`, 양끝 월물 롤 수익률, 이어 받기·기간·실패 Alert는 C-a와 공용(`ChartTabController`·`ChartPages`) (D-092, D-093, D-113, D-118)
-- [x] C 탭 바 4개(이격도차트 / 월물차트 / 월물커브 / ETP, D-111): 선택 탭 둥근 `surfaceSelected`, 탭이 바뀔 때만 햅틱(D-109), 기준 시각 줄은 지금 탭 것. C-c ViewModel은 탭을 처음 열 때 만든다. C-b·C-d는 "준비 중" 안내만
-- [ ] C-b 월물커브: `GET /v1/commodities/:code/curve?baseDate`, 기준일 OS 날짜 피커, 이전·다음 기준일, 변화율 라벨 배치, 롤 수익률 (D-090, D-091, D-114~D-123)
+- [x] C 탭 바 4개(이격도차트 / 월물차트 / 월물커브 / ETP, D-111): 선택 탭 둥근 `surfaceSelected`, 탭이 바뀔 때만 햅틱(D-109), 기준 시각 줄은 지금 탭 것. C-c·C-b ViewModel은 탭을 처음 열 때 만든다. C-d는 "준비 중" 안내만
+- [x] C-b 월물커브: `GET /v1/commodities/:code/curve?baseDate`, 기준일 OS 날짜 피커(spinner), 이전·다음 기준일·[↻], 휴장일 이동 안내, 변화율 라벨 배치(`core/chart/CurveLayout.kt`), 롤 수익률 (D-090, D-091, D-114~D-123)
+  - 남은 것: 가로 모드에서 기준일 버튼 줄 숨기기(D-103, [⟲]와 함께), 실기기 십자선 햅틱 확인
 - [ ] C-d ETP 목록(필터·정렬은 앱에서)·C-d-a 상세 (D-017)
 - [ ] B 설정·B-a 알림 설정: 낙관적 PATCH, rare-level 입력 검증, 알림 대상 없음 빨간 점 (D-081~D-083, D-124)
   - B·데이터 출처·B-a는 끝(history). A·C title-bar [⚙] 빨간 점과 첫 화면 A도 끝. 기기에서 B·B-a 조회와 저장(PATCH)도 확인했다
