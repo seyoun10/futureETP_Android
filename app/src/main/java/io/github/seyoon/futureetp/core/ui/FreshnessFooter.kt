@@ -6,10 +6,10 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -27,7 +27,6 @@ import java.time.Instant
 
 // 줄 높이를 최소로 둔다(글자 높이 + 위아래 1dp, RN FooterLine)
 private val LINE_HEIGHT = (FontSize.caption.value + 2).sp
-private val LINE_BLOCK = (FontSize.caption.value + 4).dp
 
 @StringRes
 private fun MarketState.labelRes(): Int =
@@ -63,20 +62,20 @@ fun AsOfFooter(asOf: Instant?) {
 }
 
 /**
- * 화면 최하단 안내 한 줄(A·C 기준 시각 줄, B 앱 번들 줄, RN `FooterLine`). 높이를 아끼려고 내비게이션 바 여백 위쪽에 겹쳐 둔다.
+ * 화면 최하단 안내 한 줄(A·C 기준 시각 줄, B 앱 번들 줄, RN `FooterLine`). 내비게이션 바 여백 바로 위에 둔다.
+ * RN은 iOS 홈 인디케이터가 여백 맨 아래에 있어 여백 위쪽에 겹치지만, Android 제스처 핸들은 여백(24dp) 세로 가운데,
+ * 3버튼 바는 여백 전체를 차지해 겹치면 글자가 가린다.
  * 내용이 없어도 같은 Text로 빈 줄을 그려 위의 tab-bar가 흔들리거나 탭마다 위치가 달라지지 않게 한다
  */
 @Composable
 fun FooterLine(text: String?) {
-    val density = LocalDensity.current
-    val bottomInset = with(density) { WindowInsets.navigationBars.getBottom(density).toDp() }
     Text(
         text ?: " ",
         modifier =
             Modifier
                 .fillMaxWidth()
                 .background(AppColors.background)
-                .padding(bottom = (bottomInset - LINE_BLOCK).coerceAtLeast(0.dp))
+                .windowInsetsPadding(WindowInsets.navigationBars)
                 .padding(horizontal = Spacing.lg, vertical = 1.dp),
         color = AppColors.textSecondary,
         fontSize = FontSize.caption,
